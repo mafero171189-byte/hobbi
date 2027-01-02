@@ -3603,9 +3603,9 @@
     return resultados;
   }
 
-  /* ---- Calendario precalculado (public/data/schedule.json) ----
-     Una GitHub Action (cada 3 h) baja el schedule de TVMaze una sola vez y lo deja en un JSON ya
-     recortado. Así el Inicio no pide ~50 días a TVMaze en cada visita: baja ese archivo (1 pedido) y
+  /* ---- Calendario precalculado (/data/schedule.json) ----
+     Una GitHub Action baja el schedule de TVMaze una sola vez y lo deja en un JSON ya recortado,
+     que sirve el Worker (handleEstrenos en _worker.js) sin republicar la app. Así el Inicio no pide ~50 días a TVMaze en cada visita: baja ese archivo (1 pedido) y
      siembra con él la caché de cada día. Si el archivo no existe, no se puede bajar, le falta un día o
      tiene más de 9 h, todo sigue como antes: ese día se pide a TVMaze. */
   const SCHEDULE_ARCHIVO_MAX_EDAD_MS = 9 * HORA_MS;

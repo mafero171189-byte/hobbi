@@ -1,13 +1,21 @@
 # Ruta en el repo: .github/workflows/schedule.yml
+# Sube el calendario como adjunto del release "estrenos". No hace commits: un commit en main
+# republicaría toda la app en Cloudflare.
 name: Actualizar calendario de estrenos
 
 on:
   schedule:
-    - cron: '17 */3 * * *'   # cada 3 horas (minuto 17 para evitar el pico de las horas en punto)
+    - cron: '17 * * * *'      # cada hora; GitHub saltea muchas corridas, en la práctica salen menos
   workflow_dispatch:          # también se puede correr a mano desde la pestaña Actions
+  push:                       # al cambiar el generador, se actualiza enseguida
+    branches: [main]
+    paths:
+      - .github/workflows/schedule.yml
+      - scripts/generar-schedule.mjs
 
 permissions:
-  contents: write
+  contents: write             # crear el release y subir el adjunto
+  actions: write              # mantener activo el horario (último paso)
 
 concurrency:
   group: actualizar-schedule
@@ -17,6 +25,10 @@ jobs:
   generar:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SALIDA: ${{ github.workspace }}/salida/schedule.json
     steps:
       - uses: actions/checkout@v4
 
@@ -24,18 +36,22 @@ jobs:
         with:
           node-version: 20
 
-      - name: Generar public/data/schedule.json
+      - name: Bajar el calendario anterior (respaldo para los días que fallen)
+        run: gh release download estrenos --pattern schedule.json --dir salida || echo "Sin calendario anterior"
+
+      - name: Generar el calendario
         run: node scripts/generar-schedule.mjs
 
-      - name: Subir cambios
+      - name: Subir el calendario
         run: |
-          git config user.name "hobbi-bot"
-          git config user.email "hobbi-bot@users.noreply.github.com"
-          git add public/data/schedule.json
-          if git diff --cached --quiet; then
-            echo "Sin cambios"
-          else
-            git commit -m "Actualizar calendario de estrenos"
-            git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
-            git push
-          fi
+          gh release view estrenos >/dev/null 2>&1 || gh release create estrenos \
+            --target main --prerelease --title "Calendario de estrenos" \
+            --notes "Datos que usa la app. Se actualizan solos; no borrar."
+          gh release upload estrenos "$SALIDA" --clobber
+
+      # GitHub apaga los horarios de un repo público tras 60 días sin actividad, y ahora no hay
+      # commits automáticos que cuenten como tal. Volver a activarlo reinicia ese plazo.
+      - name: Mantener activo el horario
+        if: always()
+        continue-on-error: true
+        run: gh api -X PUT "repos/$GH_REPO/actions/workflows/schedule.yml/enable"

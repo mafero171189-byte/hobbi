@@ -1,0 +1,3 @@
+# El calendario lo sirve el Worker (handleEstrenos en _worker.js). Si este archivo se
+# publicara como estático, taparía a esa ruta y la app vería siempre una copia vieja.
+data/schedule.json
