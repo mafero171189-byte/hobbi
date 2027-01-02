@@ -1,11 +1,11 @@
-// Genera public/data/schedule.json con el calendario de TVMaze (/schedule/web) ya "masticado",
+// Genera schedule.json (en la ruta SALIDA) con el calendario de TVMaze (/schedule/web) ya "masticado",
 // para que la app no tenga que pedir ~50 días a TVMaze en cada visita.
 // Se corre desde .github/workflows/schedule.yml (Node 20+, sin dependencias).
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
 const BASE = process.env.TVMAZE_BASE || 'https://api.tvmaze.com';
-const SALIDA = process.env.SALIDA || 'public/data/schedule.json';
+const SALIDA = process.env.SALIDA || 'schedule.json';
 const DESDE = -7;          // días hacia atrás (rail "Nuevas" usa 5)
 const HASTA = 46;          // días hacia adelante (Próximos Estrenos usa 45)
 const PAUSA_MS = Number(process.env.PAUSA_MS ?? 700); // ~85 pedidos/min, muy por debajo del límite de TVMaze (20 cada 10 s)

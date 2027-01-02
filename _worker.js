@@ -689,10 +689,65 @@ function conHeadersDeSeguridad(respuesta) {
   return r;
 }
 
+/* ---------- Calendario de estrenos (/data/schedule.json) ----------
+   Ya no viaja con la app: la GitHub Action lo sube como archivo adjunto del release "estrenos"
+   (sin commit, así que no se republica nada) y acá se guarda una copia en KV.
+   - Copia revisada hace menos de 30 min: se sirve tal cual.
+   - Más vieja: se sirve igual y se renueva por detrás.
+   - Más de 3 h sin revisar (nadie abrió la app en ese rato): se espera la versión nueva.
+   Si GitHub falla se sigue sirviendo la última copia buena. Si no hay ninguna, 503: la app
+   ya sabe pedirle los días a TVMaze directamente. */
+const ESTRENOS_URL = 'https://github.com/mafero171189-byte/hobbi/releases/download/estrenos/schedule.json';
+const ESTRENOS_CLAVE_KV = 'estrenos_schedule_v1';
+const ESTRENOS_REVISAR_MS = 30 * 60 * 1000;
+const ESTRENOS_ESPERAR_MS = 3 * 60 * 60 * 1000;
+
+// Baja el archivo del release y lo guarda en KV. Devuelve los bytes, o null si no se pudo.
+async function renovarEstrenos(env) {
+  try {
+    const res = await fetch(env.ESTRENOS_URL || ESTRENOS_URL, { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return null;
+    const datos = await res.arrayBuffer();
+    // Chequeo barato de que llegó entero (parsear 600 KB gastaría CPU de más; la Action ya lo valida).
+    const inicio = new TextDecoder().decode(datos.slice(0, 14));
+    const fin = new TextDecoder().decode(datos.slice(-2));
+    if (inicio !== '{"generadoEn":' || fin !== '}}') return null;
+    try {
+      await env.RATE_LIMIT_KV.put(ESTRENOS_CLAVE_KV, datos, { metadata: { revisado: Date.now() } });
+    } catch { /* sin cupo de KV: se sirve igual */ }
+    return datos;
+  } catch {
+    return null;
+  }
+}
+
+async function handleEstrenos(env, ctx) {
+  let copia = null;
+  let revisado = 0;
+  try {
+    const r = await env.RATE_LIMIT_KV.getWithMetadata(ESTRENOS_CLAVE_KV, { type: 'arrayBuffer' });
+    copia = r.value;
+    revisado = (r.metadata && r.metadata.revisado) || 0;
+  } catch { /* KV no disponible: se intenta con el release */ }
+
+  const edad = Date.now() - revisado;
+  if (!copia || edad > ESTRENOS_ESPERAR_MS) copia = (await renovarEstrenos(env)) || copia;
+  else if (edad > ESTRENOS_REVISAR_MS) ctx.waitUntil(renovarEstrenos(env));
+
+  if (!copia) return json({ error: 'Calendario no disponible' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+  return new Response(copia, {
+    headers: {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'public, max-age=300',
+      'X-Content-Type-Options': 'nosniff'
+    }
+  });
+}
+
 /* ---------- Router ---------- */
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     // /version.json necesita los mismos headers CORS que /api/* — la APK lo
     // pide cross-origin (desde https://localhost) para el chequeo de Live
@@ -721,6 +776,7 @@ export default {
     else if (url.pathname === '/api/movies/search' && request.method === 'GET') respuesta = await handleMoviesSearch(request, env);
     else if (url.pathname === '/api/movies/detalle' && request.method === 'GET') respuesta = await handleMoviesDetalle(request, env);
     else if (url.pathname === '/api/movies/cartelera' && request.method === 'GET') respuesta = await handleMoviesCartelera(request, env);
+    else if (url.pathname === '/data/schedule.json' && request.method === 'GET') respuesta = await handleEstrenos(env, ctx);
     else if (url.pathname === '/version.json' && request.method === 'GET') respuesta = json({ version: APP_LATEST_VERSION });
     else {
       // Todo lo que no sea /api/* se sirve como archivo estático (index.html, etc).
