@@ -718,8 +718,21 @@ async function handlePoster(request, env) {
   const titulo = (url.searchParams.get('t') || '').trim();
   if (!titulo || titulo.length > 120) return errorResponse('Parámetro t requerido', 400);
 
+  // Con el id de IMDb el resultado es exacto. Si no, título + año y solo series: por título a secas,
+  // OMDb puede devolver una película que se llama igual.
+  const imdb = url.searchParams.get('imdb') || '';
+  const anio = url.searchParams.get('y') || '';
+  const busqueda = new URLSearchParams({ apikey: env.OMDB_API_KEY || OMDB_API_KEY });
+  if (/^tt\d{5,12}$/.test(imdb)) {
+    busqueda.set('i', imdb);
+  } else {
+    busqueda.set('t', titulo);
+    busqueda.set('type', 'series');
+    if (/^\d{4}$/.test(anio)) busqueda.set('y', anio);
+  }
+
   try {
-    const res = await fetch(`https://www.omdbapi.com/?apikey=${env.OMDB_API_KEY || OMDB_API_KEY}&t=${encodeURIComponent(titulo)}`);
+    const res = await fetch(`https://www.omdbapi.com/?${busqueda}`);
     const data = await res.json();
     const poster = (data && data.Response === 'True' && typeof data.Poster === 'string' && data.Poster.startsWith('https://'))
       ? data.Poster
