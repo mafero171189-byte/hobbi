@@ -348,7 +348,7 @@ async function handleDataPost(request, env) {
   const usuarioId = await usuarioDesdeCookie(request, env.SESSION_SECRET);
   if (!usuarioId) return errorResponse('No autenticado', 401);
 
-  const { favoritos, episodiosVistos, idioma } = await request.json();
+  const { favoritos, episodiosVistos, idioma, cambios } = await request.json();
 
   // Sin este chequeo, una cuenta autenticada (crearla es gratis e instantáneo,
   // sin ningún freno) podía mandar un array de favoritos con miles de
@@ -384,6 +384,26 @@ async function handleDataPost(request, env) {
     }
   }
 
+  // Las versiones nuevas de la app mandan además qué agregaron y qué quitaron.
+  // Con eso se combina con lo guardado, en vez de pisarlo: si no, un
+  // dispositivo desactualizado volvía a subir series ya borradas en otro.
+  // Sin "cambios" (APK vieja), se guarda tal cual, como siempre.
+  let favsFinal = favoritos;
+  let vistosFinal = episodiosVistos;
+  const combinar = cambios && typeof cambios === 'object'
+    && Array.isArray(favoritos) && episodiosVistos && typeof episodiosVistos === 'object';
+  if (combinar) {
+    const guardado = await env.DB.prepare(
+      'SELECT favoritos_json, episodios_vistos_json FROM usuarios WHERE id = ?'
+    ).bind(usuarioId).first();
+    ({ favoritos: favsFinal, episodiosVistos: vistosFinal } =
+      combinarDatos(guardado, favoritos, episodiosVistos, cambios));
+    if (favsFinal.length > MAX_FAVORITOS) return errorResponse('Demasiados favoritos', 400);
+    if (Object.keys(vistosFinal).length > MAX_EPISODIOS_VISTOS) {
+      return errorResponse('Demasiados episodios marcados', 400);
+    }
+  }
+
   const campos = [];
   const valores = [];
 
@@ -393,11 +413,11 @@ async function handleDataPost(request, env) {
   }
   if (Array.isArray(favoritos)) {
     campos.push('favoritos_json = ?');
-    valores.push(JSON.stringify(favoritos));
+    valores.push(JSON.stringify(favsFinal));
   }
   if (episodiosVistos && typeof episodiosVistos === 'object') {
     campos.push('episodios_vistos_json = ?');
-    valores.push(JSON.stringify(episodiosVistos));
+    valores.push(JSON.stringify(vistosFinal));
   }
 
   // Nada que guardar (body vacío o sin ninguno de los 3 campos esperados):
@@ -409,7 +429,43 @@ async function handleDataPost(request, env) {
     `UPDATE usuarios SET ${campos.join(', ')} WHERE id = ?`
   ).bind(...valores).run();
 
-  return json({ ok: true });
+  return json(combinar ? { ok: true, favoritos: favsFinal, episodiosVistos: vistosFinal } : { ok: true });
+}
+
+/* Aplica sobre lo guardado lo que un dispositivo agregó y quitó. Lo que el
+   dispositivo todavía tiene pero ya no está guardado, y no figura como
+   agregado, es algo que se borró desde otro dispositivo: no vuelve. */
+function combinarDatos(guardado, favoritos, episodiosVistos, cambios) {
+  const ids = (lista) => new Set((Array.isArray(lista) ? lista : []).map(String));
+  const favsAgregados = ids(cambios.favoritosAgregados);
+  const favsQuitados = ids(cambios.favoritosQuitados);
+  const vistosQuitados = ids(cambios.vistosQuitados);
+
+  let favsGuardados = [];
+  let vistosGuardados = {};
+  try {
+    if (guardado?.favoritos_json) favsGuardados = JSON.parse(guardado.favoritos_json);
+    if (guardado?.episodios_vistos_json) vistosGuardados = JSON.parse(guardado.episodios_vistos_json);
+  } catch {
+    // JSON corrupto: no hay con qué combinar, queda lo que mandó el dispositivo.
+    return { favoritos, episodiosVistos };
+  }
+
+  const idsGuardados = ids(favsGuardados.map(f => f.id));
+  const idsEnviados = ids(favoritos.map(f => f.id));
+  const vistos = {};
+  for (const id of Object.keys(vistosGuardados)) {
+    if (!vistosQuitados.has(id)) vistos[id] = true;
+  }
+  for (const id of ids(cambios.vistosAgregados)) {
+    if (episodiosVistos[id]) vistos[id] = true;
+  }
+  return {
+    favoritos: favoritos
+      .filter(f => idsGuardados.has(String(f.id)) || favsAgregados.has(String(f.id)))
+      .concat(favsGuardados.filter(f => !idsEnviados.has(String(f.id)) && !favsQuitados.has(String(f.id)))),
+    episodiosVistos: vistos
+  };
 }
 
 /* ---------- Eliminar cuenta ---------- */

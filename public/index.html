@@ -1924,13 +1924,89 @@
   /* Marca PERSISTENTE de "hay cambios sin subir a la nube". La variable de arriba vive
      solo en memoria y se apaga aunque el guardado falle; si en ese momento se cerraba la
      app, la próxima bajada de la nube pisaba lo que habías hecho sin conexión. Esta marca
-     sobrevive al cierre: mientras exista, bajar de la nube MEZCLA (suma) en vez de reemplazar,
+     sobrevive al cierre: mientras exista, bajar de la nube MEZCLA en vez de reemplazar,
      y solo se borra cuando un guardado sale bien. */
   const CLAVE_SYNC_PENDIENTE = 'hobbi_sync_pendiente';
   function haySinSubir() { try { return localStorage.getItem(CLAVE_SYNC_PENDIENTE) === '1'; } catch { return false; } }
   function marcarSinSubir(v) {
     try { if (v) localStorage.setItem(CLAVE_SYNC_PENDIENTE, '1'); else localStorage.removeItem(CLAVE_SYNC_PENDIENTE); } catch {}
   }
+  /* BASE de sincronización: qué series y episodios había la última vez que este dispositivo
+     y la nube quedaron iguales. Comparando contra ella se distingue "lo agregué acá y falta
+     subirlo" de "lo borraron en otro dispositivo" (sin base, las dos cosas se ven igual: está
+     de un lado y no del otro). Se guarda siempre junto con los favoritos (guardarDatosLocal)
+     para que nunca quede desfasada de ellos. Lleva el mail: la de otra cuenta no sirve. */
+  const CLAVE_SYNC_BASE = 'hobbi_sync_base';
+  let baseSync = leerJSONSeguro(CLAVE_SYNC_BASE, () => null,
+    b => esObjetoPlano(b) && Array.isArray(b.favoritos) && Array.isArray(b.vistos)); // { email, favoritos: [id], vistos: [id] }
+  // Si los datos locales estaban dañados o incompletos, lo que falta no lo borró nadie: sin
+  // base se suma lo de la nube, en vez de borrarla.
+  try {
+    if (baseSync && (JSON.parse(localStorage.getItem('hobi_favs')).length !== favoritos.length
+      || !esObjetoPlano(JSON.parse(localStorage.getItem('hobi_watched_eps'))))) baseSync = null;
+  } catch { baseSync = null; }
+  function baseVigente() {
+    return baseSync && usuarioActual && baseSync.email === usuarioActual.email ? baseSync : null;
+  }
+  function crearBase(favs, vistos) {
+    return { email: usuarioActual.email, favoritos: favs.map(f => f.id), vistos: Object.keys(vistos) };
+  }
+  function olvidarEstadoSync() { baseSync = null; marcarSinSubir(false); hayPushPendiente = false; }
+
+  /* Lo que se sube: el estado completo más qué se agregó y qué se quitó desde la base, para
+     que el servidor respete lo que otro dispositivo haya cambiado mientras tanto. */
+  function datosParaSubir() {
+    const base = baseVigente() || { favoritos: [], vistos: [] };
+    const baseFavs = new Set(base.favoritos), baseVistos = new Set(base.vistos);
+    const idsFavs = favoritos.map(f => f.id);
+    const setFavs = new Set(idsFavs);
+    return {
+      favoritos, episodiosVistos, idioma,
+      cambios: {
+        favoritosAgregados: idsFavs.filter(id => !baseFavs.has(id)),
+        favoritosQuitados: base.favoritos.filter(id => !setFavs.has(id)),
+        vistosAgregados: Object.keys(episodiosVistos).filter(id => !baseVistos.has(id)),
+        vistosQuitados: base.vistos.filter(id => !episodiosVistos[id])
+      }
+    };
+  }
+
+  /* Combina lo local con lo que hay en la nube, respetando los borrados de los dos lados.
+     Sin base es una unión. Devuelve true si cambió lo que se ve en este dispositivo. */
+  function mezclarConNube(nubeFavs, nubeVistos, base) {
+    const baseFavs = new Set(base ? base.favoritos : []), baseVistos = new Set(base ? base.vistos : []);
+    const idsNube = new Set(nubeFavs.map(f => f.id));
+    const idsLocales = new Set(favoritos.map(f => f.id));
+    const quedan = favoritos.filter(f => idsNube.has(f.id) || !baseFavs.has(f.id));
+    const llegan = nubeFavs.filter(f => !idsLocales.has(f.id) && !baseFavs.has(f.id));
+    const vistos = {};
+    let cambio = quedan.length !== favoritos.length || llegan.length > 0;
+    Object.keys(episodiosVistos).forEach(id => {
+      if (nubeVistos[id] || !baseVistos.has(id)) vistos[id] = true; else cambio = true;
+    });
+    Object.keys(nubeVistos).forEach(id => {
+      if (!episodiosVistos[id] && !baseVistos.has(id)) { vistos[id] = true; cambio = true; }
+    });
+    favoritos = quedan.concat(llegan);
+    episodiosVistos = vistos;
+    return cambio;
+  }
+
+  // Bajadas y subidas van de a una: cruzadas, una respuesta vieja se compararía contra una base nueva.
+  let colaSync = Promise.resolve();
+  function encolarSync(tarea) {
+    colaSync = colaSync.then(tarea, tarea);
+    return colaSync;
+  }
+  async function errorHttp(res) {
+    let detalle = `HTTP ${res.status}`;
+    try {
+      const cuerpo = await res.text();
+      if (cuerpo) detalle += ': ' + cuerpo.slice(0, 200);
+    } catch {}
+    return new Error(detalle);
+  }
+
   let versionLocalSync = 0;       // sube con cada cambio local: evita borrar la marca si hubo un cambio durante el guardado
   let reintentosSync = 0;
   let syncConError = false;        // hubo un error de sync visible: al recuperarse avisamos "Sincronizado"
@@ -1985,10 +2061,9 @@
         usuarioActual = { email: data.email, nombre: data.nombre, foto: data.foto };
         actualizarChipUsuario();
         cerrarOnboarding(); // ya está logueado: no tiene sentido mostrarle la bienvenida
-        // modoMerge=true: si había favoritos guardados solo en local (ej. se
-        // marcaron offline y todavía no llegaron a subirse), no queremos que
-        // el primer fetch del día los pise con lo que el server tenía antes.
-        await sincronizarDesdeNube(true);
+        // Sin modoLogin: acá la nube manda, para que lo borrado en otro dispositivo no
+        // reaparezca. Lo marcado sin conexión no se pierde: tiene la marca de "sin subir".
+        await sincronizarDesdeNube();
       } else {
         // El servidor dice que NO hay sesión (cookie vencida, por ejemplo)
         // aunque localStorage tenía la pista de "la última vez sí". Borramos
@@ -2094,6 +2169,7 @@
     // cuenta): limpiamos lo local y volvemos a mostrar la pantalla de login.
     favoritos = [];
     episodiosVistos = {};
+    olvidarEstadoSync(); // si no, al volver a entrar este vacío se leería como "borré todo"
     guardarDatosLocal();
     cerrarAjustes();
     // Si cerraste sesión estando en Favoritos o Calendario, esa vista quedaba
@@ -2125,6 +2201,7 @@
     mostrarSyncBadge('');
     favoritos = [];
     episodiosVistos = {};
+    olvidarEstadoSync(); // si no, al volver a entrar este vacío se leería como "borré todo"
     guardarDatosLocal();
     cerrarAjustes();
     mostrarToast(t('eliminarCuentaOk'), 'ok');
@@ -2368,7 +2445,7 @@
     clearTimeout(timeoutSyncNube);
     try {
       navigator.sendBeacon(api('/api/data'), new Blob(
-        [JSON.stringify({ favoritos, episodiosVistos, idioma })],
+        [JSON.stringify(datosParaSubir())],
         { type: 'application/json' }
       ));
     } catch {
@@ -2377,43 +2454,38 @@
       // debounce normal de nuevo si la app sigue viva.
     }
   });
-  /* modoMerge=true: unión con lo local (solo para el primer login, así no se
-     pierden favoritos que el usuario ya tenía como invitado en ese dispositivo).
-     modoMerge=false (default): el servidor es la fuente de verdad y REEMPLAZA
-     lo local — necesario para que un borrado hecho en otro dispositivo se vea
-     acá también (si solo sumáramos, un favorito borrado en el celu nunca
-     desaparecería de la PC). */
-  async function sincronizarDesdeNube(modoMerge = false) {
+  /* Trae lo que hay en la nube.
+     - Sin cambios locales por subir: la nube es la fuente de verdad y REEMPLAZA lo local, así
+       un borrado o un desmarcado hecho en otro dispositivo se ve acá también.
+     - Con cambios por subir: se mezcla contra la base (ver baseSync) y se sube el resultado.
+     modoLogin=true (recién inició sesión): si este dispositivo nunca sincronizó con esta
+     cuenta se suma todo, para no perder lo que ya tuviera guardado. */
+  function sincronizarDesdeNube(modoLogin = false) {
+    return encolarSync(() => bajarDeNube(modoLogin));
+  }
+  async function bajarDeNube(modoLogin) {
     if (!usuarioActual) return;
-    // Si hay un cambio local recién hecho que todavía no llegó al servidor,
-    // traer el estado de la nube ahora lo pisaría (el server todavía no lo
-    // tiene). Nos salteamos esta bajada: cuando el push pendiente termine,
-    // el servidor va a estar al día, y la próxima sync (visibilitychange,
-    // recarga, etc.) va a traer el estado correcto igual.
+    // Si hay un cambio local esperando para subir, esa subida ya trae de vuelta lo de la nube.
     if (hayPushPendiente) return;
-    // Cambios hechos sin conexión que todavía no subieron: se mezclan en vez de reemplazar.
-    const hayCambiosSinSubir = haySinSubir();
-    modoMerge = modoMerge || hayCambiosSinSubir;
+    const cuenta = usuarioActual;
     try {
       const res = await fetchApi('/api/data');
-      if (!res.ok) {
-        let detalle = `HTTP ${res.status}`;
-        try {
-          const cuerpo = await res.text();
-          if (cuerpo) detalle += ': ' + cuerpo.slice(0, 200);
-        } catch {}
-        throw new Error(detalle);
-      }
+      if (!res.ok) throw await errorHttp(res);
       const nube = await res.json();
+      if (usuarioActual !== cuenta) return; // cerró sesión mientras tanto
+      const nubeFavs = nube.favoritos || [];
+      const nubeVistos = nube.episodiosVistos || {};
 
-      if (modoMerge) {
-        const idsLocales = new Set(favoritos.map(f => f.id));
-        (nube.favoritos || []).forEach(f => { if (!idsLocales.has(f.id)) favoritos.push(f); });
-        episodiosVistos = Object.assign({}, nube.episodiosVistos || {}, episodiosVistos);
+      // Se mira recién ahora: puede haber marcado algo mientras bajaba.
+      const hayCambiosSinSubir = haySinSubir();
+      const base = baseVigente();
+      if (hayCambiosSinSubir || (modoLogin && !base)) {
+        mezclarConNube(nubeFavs, nubeVistos, base);
       } else {
-        favoritos = nube.favoritos || [];
-        episodiosVistos = nube.episodiosVistos || {};
+        favoritos = nubeFavs;
+        episodiosVistos = nubeVistos;
       }
+      baseSync = crearBase(nubeFavs, nubeVistos);
 
       if (nube.idioma && !localStorage.getItem('hobi_idioma')) {
         idioma = nube.idioma;
@@ -2424,60 +2496,74 @@
       guardarDatosLocal();
       if (vistaActual === 'favoritos') renderizarFavoritos();
       // Lo mezclado tiene que llegar también a la nube (y recién ahí se borra la marca).
-      if (hayCambiosSinSubir) await sincronizarHaciaNube(true);
+      if (hayCambiosSinSubir) await subirANube();
     } catch (err) {
-      const extra = haySinSubir() && reintentosSync < ESPERAS_REINTENTO_SYNC.length ? ` · ${t('syncReintentoAuto')}` : '';
-      syncConError = true;
-      mostrarSyncBadge(`${t('errorSync')} (${err.message || 'error de red'})${extra}`, true, 8000);
-      programarReintentoSync();
+      avisarErrorSync(err, haySinSubir());
     }
   }
 
-  /* Empuja el estado actual al servidor. Con debounce (2s) salvo cuando
+  function avisarErrorSync(err, conReintento) {
+    // Mensaje con el detalle real (código HTTP o motivo de red) en vez del
+    // genérico "no se pudo sincronizar" — así se puede diagnosticar sin
+    // necesitar herramientas de desarrollador.
+    const extra = conReintento && reintentosSync < ESPERAS_REINTENTO_SYNC.length ? ` · ${t('syncReintentoAuto')}` : '';
+    syncConError = true;
+    mostrarSyncBadge(`${t('errorSync')} (${err.message || 'error de red'})${extra}`, true, 8000);
+    programarReintentoSync(); // la marca persistente queda puesta: no se pierde nada
+  }
+
+  /* Empuja los cambios al servidor. Con debounce (2s) salvo cuando
      forzar=true (justo después de loguear). */
   function sincronizarHaciaNube(forzar = false) {
+    marcarSinSubir(true); // también sin sesión confirmada: al abrir, se puede tocar algo antes de que responda /api/me
+    versionLocalSync++;
     if (!usuarioActual) return Promise.resolve();
     clearTimeout(timeoutSyncNube);
     hayPushPendiente = true;
-    marcarSinSubir(true);
-    const versionAlEnviar = ++versionLocalSync;
-    const hacerPush = async () => {
-      try {
-        const res = await fetchApi('/api/data', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ favoritos, episodiosVistos, idioma })
-        });
-        if (!res.ok) {
-          let detalle = `HTTP ${res.status}`;
-          try {
-            const cuerpo = await res.text();
-            if (cuerpo) detalle += ': ' + cuerpo.slice(0, 200);
-          } catch {}
-          throw new Error(detalle);
-        }
-        // Éxito: la marca de "sin subir" se borra solo si no hubo otro cambio mientras tanto.
-        if (versionAlEnviar === versionLocalSync) marcarSinSubir(false);
-        // Solo avisamos del éxito si antes había fallado (si no, sería un aviso por cada tilde).
-        if (syncConError) { mostrarSyncBadge(t('sincronizado'), false, 2500); syncConError = false; }
-        reintentosSync = 0;
-        clearTimeout(timerReintentoSync);
-      } catch (err) {
-        // Mensaje con el detalle real (código HTTP o motivo de red) en vez del
-        // genérico "no se pudo sincronizar" — así se puede diagnosticar sin
-        // necesitar herramientas de desarrollador.
-        const extra = reintentosSync < ESPERAS_REINTENTO_SYNC.length ? ` · ${t('syncReintentoAuto')}` : '';
-        syncConError = true;
-        mostrarSyncBadge(`${t('errorSync')} (${err.message || 'error de red'})${extra}`, true, 8000);
-        programarReintentoSync(); // la marca persistente queda puesta: no se pierde nada
-      } finally {
-        hayPushPendiente = false;
-      }
-    };
-    if (forzar) return hacerPush();
+    if (forzar) return encolarSync(subirANube);
     return new Promise((resolve) => {
-      timeoutSyncNube = setTimeout(() => hacerPush().then(resolve), 2000);
+      timeoutSyncNube = setTimeout(() => encolarSync(subirANube).then(resolve), 2000);
     });
+  }
+
+  // No llamar directo desde afuera de la cola (ver encolarSync).
+  async function subirANube() {
+    if (!usuarioActual) return;
+    const cuenta = usuarioActual;
+    const versionAlEnviar = versionLocalSync;
+    try {
+      const enviado = crearBase(favoritos, episodiosVistos);
+      const res = await fetchApi('/api/data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(datosParaSubir())
+      });
+      if (!res.ok) throw await errorHttp(res);
+      const nube = await res.json();
+      if (usuarioActual !== cuenta) return;
+      // El servidor devuelve cómo quedó todo, con lo que hayan cambiado otros dispositivos. Se
+      // mezcla contra lo ENVIADO, para no perder lo que se haya tocado acá mientras subía.
+      if (Array.isArray(nube.favoritos) && nube.episodiosVistos) {
+        const cambio = mezclarConNube(nube.favoritos, nube.episodiosVistos, enviado);
+        baseSync = crearBase(nube.favoritos, nube.episodiosVistos);
+        guardarDatosLocal();
+        if (cambio && vistaActual === 'favoritos') renderizarFavoritos();
+      } else {
+        baseSync = enviado;
+        guardarDatosLocal();
+      }
+      // Éxito: la marca de "sin subir" se borra solo si no hubo otro cambio mientras tanto.
+      if (versionAlEnviar === versionLocalSync) marcarSinSubir(false);
+      // Solo avisamos del éxito si antes había fallado (si no, sería un aviso por cada tilde).
+      if (syncConError) { mostrarSyncBadge(t('sincronizado'), false, 2500); syncConError = false; }
+      reintentosSync = 0;
+      clearTimeout(timerReintentoSync);
+    } catch (err) {
+      if (usuarioActual === cuenta) avisarErrorSync(err, true);
+    } finally {
+      // Si hubo otro cambio mientras tanto, su propia subida ya está programada.
+      if (versionAlEnviar === versionLocalSync) hayPushPendiente = false;
+    }
   }
 
   // Marca de tiempo por serie: última vez que el usuario entró a ver sus detalles.
@@ -3172,6 +3258,8 @@
     try {
       localStorage.setItem('hobi_favs', JSON.stringify(favoritos));
       localStorage.setItem('hobi_watched_eps', JSON.stringify(episodiosVistos));
+      if (baseSync) localStorage.setItem(CLAVE_SYNC_BASE, JSON.stringify(baseSync));
+      else localStorage.removeItem(CLAVE_SYNC_BASE);
       publicarEstadoParaSW();
       actualizarBadgeTabFavoritos();
     } catch (err) {
