@@ -6395,7 +6395,11 @@
     const grilla = section.querySelector('.sugeridas-grid');
     grilla.innerHTML = '<div class="skeleton-block" style="aspect-ratio:102/146; border-radius:10px;" aria-hidden="true"></div>'.repeat(6);
     const populares = await obtenerPopulares({ prioritario: true }); // ordenado por popularidad; vacío si falla la red. Prioritario: no hace cola detrás de los rieles de Inicio
-    poolSugeridas = populares.filter(s => s.image && s.rating && s.rating.average >= RATING_MIN_SUGERIDAS).slice(0, 60);
+    poolSugeridas = populares
+      .filter(s => s.image && s.rating && s.rating.average >= RATING_MIN_SUGERIDAS)
+      // Muchas comparten el weight máximo (100): entre esas, primero las mejor puntuadas.
+      .sort((a, b) => (b.weight || 0) - (a.weight || 0) || b.rating.average - a.rating.average)
+      .slice(0, 60);
     if (!section.isConnected) return; // mientras cargaba se cambió de pantalla o se volvió a pintar la lista
     if (poolSugeridas.length) pintarSugeridas(section);
     else section.innerHTML = htmlEstado(navigator.onLine ? 'error' : 'offline', t('sugeridasError'), { reintentar: true, accion: 'renderizarFavoritos()' });
