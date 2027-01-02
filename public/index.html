@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <script>
     /* Tema (oscuro / claro / automático): se aplica ACÁ, antes de que se pinte nada,
-       para que con tema claro no haya un destello oscuro al abrir. Por defecto: oscuro. */
+       para que con tema oscuro no haya un destello blanco al abrir. Por defecto: claro. */
     (function () {
       try {
-        var pref = localStorage.getItem('hobbi_tema') || 'oscuro';
+        var pref = localStorage.getItem('hobbi_tema') || 'claro';
         var claro = pref === 'claro' || (pref === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
         document.documentElement.setAttribute('data-theme', claro ? 'light' : 'dark');
       } catch (e) {}
@@ -20,8 +20,8 @@
   <!-- La fuente carga en segundo plano: antes este <link rel="stylesheet"> bloqueaba el primer pintado
        hasta que Google Fonts respondía (con mala señal, pantalla en blanco). Mientras llega se usa la
        fuente del sistema (display=swap) y después se cambia sola. -->
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap"></noscript>
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Nunito:wght@600..900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Nunito:wght@600..900&display=swap"></noscript>
   <!-- Optimización de imágenes: prefetch DNS de proveedores y preconnect a APIs -->
   <link rel="dns-prefetch" href="https://api.tvmaze.com">
   <link rel="preconnect" href="https://api.tvmaze.com" crossorigin>
@@ -36,7 +36,7 @@
        runtime más abajo (inicializarPWA) porque iOS no lee manifest.json
        para el ícono/tema de forma confiable — necesita las meta tags
        "apple-*" clásicas con el ícono puesto directo. -->
-  <meta name="theme-color" content="#0a0a13">
+  <meta name="theme-color" content="#ffffff">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -80,83 +80,74 @@
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <!-- Google Sign-In deshabilitado temporalmente para APK (Fase 1) — se arregla en Fase 2 con OAuth configurado -->
   <style>
+    /* ==================== ESTILO "POP" ====================
+       Bloques de color planos y redondos: cada serie tiene su color (ver colorSerie() en el JS).
+       --gold es el color de títulos, botones y selección; --teal, lo visto y lo que está al aire. */
     :root {
-      /* Fondo: negro azulado, como una sala de cine */
-      --bg: #0a0a13;
-      --bg-glow: #1a1a2e;
-      --surface: #15151f;
-      --surface-2: #1c1c2c;
-      --border: #27273b;
+      --bg: #15152b;
+      --surface: #23233f;
+      --surface-2: #30304f;
+      --border: #3a3a5c;
 
-      /* Dorado marquesina: marca, favoritos, novedades, "renovada" */
-      --gold: #f2a93b;
-      --gold-dim: #f2a93b22;
-      --gold-ink: #241a06;
+      --gold: #ffd21f;
+      --gold-dim: #ffd21f22;
+      --gold-ink: #15152b;
 
-      /* Turquesa "en vivo": todo lo que está pasando ahora (emisión, progreso, visto) */
-      --teal: #2dd7c4;
-      --teal-dim: #2dd7c422;
+      --teal: #3ecf8e;
 
-      /* Rojo: solo para eliminar/errores, nunca decorativo */
-      --danger: #ef4757;
-      --danger-dim: #ef475722;
+      --danger: #ff7d8a;
+      --danger-dim: #ff7d8a22;
 
       --ink: #ffffff;
-      --ink-muted: #8b8ba3;
-      --ink-dim: #5a5a72;
+      --ink-muted: #b4b4cc;
+      --ink-dim: #9393b0;
 
-      --nav-bg: rgba(10,10,19,0.92);
+      --nav-bg: #30304f;
+      --pop-amarillo: #ffd21f;
+      --pop-tinta: #15152b;
+      --titulo: 'Bowlby One', 'Nunito', -apple-system, sans-serif;
       color-scheme: dark;
     }
 
-    /* ==================== TEMA CLARO ====================
-       Se activa con <html data-theme="light">. Dorado y turquesa se oscurecen para que, como texto
-       sobre fondo claro, mantengan contraste legible (≥ 4.5:1); el texto sobre botones dorados pasa a blanco. */
+    /* ==================== TEMA CLARO (por defecto) ====================
+       Se activa con <html data-theme="light">. */
     :root[data-theme="light"] {
-      --bg: #f4f4f9;
-      --bg-glow: #ffffff;
-      --surface: #ffffff;
-      --surface-2: #ececf4;
-      --border: #d6d6e4;
+      --bg: #ffffff;
+      --surface: #f1f1f6;
+      --surface-2: #e5e5ee;
+      --border: #dcdce8;
 
-      --gold: #9a5700;
-      --gold-dim: #9a570020;
+      --gold: #15152b;
+      --gold-dim: #15152b1a;
       --gold-ink: #ffffff;
 
-      --teal: #0a7568;
-      --teal-dim: #0a756820;
+      --teal: #0b7a55;
 
-      --danger: #c9283a;
-      --danger-dim: #c9283a1f;
+      --danger: #c4203a;
+      --danger-dim: #c4203a1a;
 
-      --ink: #15151f;
-      --ink-muted: #565670;
-      --ink-dim: #8a8aa0;
+      --ink: #15152b;
+      --ink-muted: #55556e;
+      --ink-dim: #6c6c85;
 
-      --nav-bg: rgba(255,255,255,0.92);
+      --nav-bg: #15152b;
       color-scheme: light;
     }
-    /* La pantalla de bienvenida es una foto con degradado oscuro: se queda siempre oscura. */
-    :root[data-theme="light"] #onboardingScreen {
-      --bg: #0a0a13; --bg-glow: #1a1a2e; --surface: #15151f; --surface-2: #1c1c2c; --border: #27273b;
-      --gold: #f2a93b; --gold-dim: #f2a93b22; --gold-ink: #241a06;
-      --teal: #2dd7c4; --danger: #ef4757;
-      --ink: #ffffff; --ink-muted: #8b8ba3; --ink-dim: #5a5a72;
-      color-scheme: dark;
-    }
-    /* Elementos que van sobre el póster (fondo oscuro fijo): conservan sus colores claros de siempre. */
-    :root[data-theme="light"] .poster-rating-badge { color: #f2a93b; }
-    :root[data-theme="light"] .ep-visto-btn { color: #d7d7e6; }
-    :root[data-theme="light"] .ep-visto-btn.active { color: #ffffff; }
-    :root[data-theme="light"] .detail-header { background: var(--surface-2); }
-    :root[data-theme="light"] .detail-header::before { opacity: 0.22; }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    /* El resplandor ocupa una pantalla y NO se repite: el fondo del body se pinta sobre toda la ventana, y
-       sin "no-repeat" volvía a empezar en franjas cuando el contenido era más bajo que la pantalla. */
-    body { background: radial-gradient(ellipse 100% 40% at 50% -5%, var(--bg-glow) 0%, var(--bg) 60%) 0 0 / 100% 100vh no-repeat var(--bg); color: var(--ink); padding: 16px; padding-bottom: calc(84px + env(safe-area-inset-bottom)); display: flex; justify-content: center; }
+    /* Bloque con el color de una serie (--c). Adentro todo pasa a tinta oscura, en los dos temas. */
+    .con-color {
+      background: var(--c, var(--pop-amarillo)); color: var(--ink);
+      --ink: #15152b; --ink-muted: #15152bd9; --ink-dim: #15152bcc;
+      --gold: #15152b; --gold-ink: #ffffff; --teal: #15152b;
+      --surface: #ffffff66; --surface-2: #15152b24; --border: transparent;
+    }
+    svg.icono { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: inline-block; vertical-align: -0.125em; flex-shrink: 0; }
+    svg.icono.lleno { fill: currentColor; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Nunito', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--ink); font-weight: 600; padding: 16px; padding-bottom: calc(112px + env(safe-area-inset-bottom)); display: flex; justify-content: center; }
     .app-container { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 16px; }
-    .marquee { font-family: 'Bebas Neue', -apple-system, sans-serif; letter-spacing: 0.5px; }
+    .marquee, .upcoming-seasons-title, .card-info h3, .timeline-card-info h4, .sinver-info h4, .season-upcoming-info h4, .detail-header h2, .modal-content h3, .confirm-title, .tour-tooltip h4 { font-family: var(--titulo); font-weight: 900; font-synthesis: none; line-height: 1.15; }
 
     /* Fade suave al cambiar de pestaña o entrar/salir del detalle, en vez del
        corte seco de display:none -> block. prefers-reduced-motion respeta a
@@ -174,35 +165,28 @@
     }
 
     /* Header y Navegación */
-    header h1 { font-family: 'Bebas Neue', -apple-system, sans-serif; color: var(--gold); font-size: 48px; letter-spacing: 3px; font-weight: 400; text-align: center; margin-bottom: 12px; text-shadow: 0 0 24px var(--gold-dim); }
-    .nav-tabs { display: flex; gap: 6px; background: var(--surface); padding: 4px; border-radius: 12px; border: 1px solid var(--border); }
-    .tab-btn { flex: 1; padding: 10px 4px; border: none; background: transparent; color: var(--ink-muted); font-weight: 600; font-size: 13px; border-radius: 8px; cursor: pointer; text-align: center; }
-    .tab-btn.active { background: var(--gold); color: var(--gold-ink); }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; }
+    header h1 { font-family: var(--titulo); color: var(--ink); font-size: 34px; font-weight: 900; font-synthesis: none; line-height: 1.1; }
+    body[data-vista="detalle"] header { display: none; }
 
-    /* Barra de navegación inferior, fija — estilo minimalista tipo app store:
-       ícono arriba, etiqueta chica abajo, sin fondo de "pastilla" en el activo
-       (solo cambia de color). Reemplaza a .nav-tabs, que queda sin usar en el
-       HTML pero se deja en el CSS por si se vuelve a necesitar. */
-    .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 500; display: flex; justify-content: center; background: var(--nav-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom); }
-    .bottom-nav-inner { width: 100%; max-width: 480px; display: flex; }
-    .bottom-nav-btn { flex: 1; background: none; border: none; color: var(--ink-muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 10px 4px 8px; cursor: pointer; font-size: 10px; font-weight: 600; letter-spacing: 0.2px; }
-    .bottom-nav-btn .bottom-nav-icon { font-size: 22px; line-height: 1; filter: grayscale(1) opacity(0.7); transition: filter 0.15s ease; position: relative; }
-    .tab-badge { position: absolute; top: -5px; right: -11px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--danger); color: #fff; font-size: 10px; font-weight: 800; line-height: 17px; text-align: center; letter-spacing: 0; filter: none; box-shadow: 0 0 0 2px var(--bg); }
+    /* Barra de navegación inferior: pastilla flotante, solo íconos. El nombre de cada
+       sección queda para lectores de pantalla (.solo-lector). */
+    .bottom-nav { position: fixed; left: 16px; right: 16px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 500; display: flex; justify-content: center; pointer-events: none; }
+    .bottom-nav-inner { width: 100%; max-width: 448px; display: flex; justify-content: space-between; gap: 4px; padding: 8px; border-radius: 32px; background: var(--nav-bg); box-shadow: 0 6px 20px rgba(21,21,43,0.28); pointer-events: auto; }
+    .bottom-nav-btn { flex: 1; max-width: 80px; height: 48px; background: none; border: none; border-radius: 24px; color: #ffffff; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.15s ease; }
+    .solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .bottom-nav-btn .bottom-nav-icon { font-size: 25px; line-height: 1; position: relative; display: flex; }
+    .tab-badge { position: absolute; top: -5px; right: -11px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: #c4203a; color: #fff; font-size: 11px; font-weight: 800; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px var(--nav-bg); }
     .tab-badge[hidden] { display: none; }
-    .bottom-nav-btn.active { color: var(--gold); }
-    .bottom-nav-btn.active .bottom-nav-icon { filter: none; }
+    .bottom-nav-btn.active { background: var(--pop-amarillo); color: var(--pop-tinta); }
+    .bottom-nav-btn.active .bottom-nav-icon svg.rellena { fill: currentColor; }
     @media (prefers-reduced-motion: reduce) {
-      .bottom-nav-btn .bottom-nav-icon { transition: none; }
+      .bottom-nav-btn { transition: none; }
     }
-    .lang-toggle { background: var(--surface); border: 1px solid var(--border); color: var(--ink-muted); font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 20px; cursor: pointer; }
-    .info-btn { background: var(--surface); border: 1px solid var(--border); color: var(--ink-muted); font-size: 14px; padding: 5px 8px; border-radius: 6px; cursor: pointer; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; }
 
     /* Login con Google / chip de usuario */
     #googleBtnContainer { display: inline-block; }
-    .user-chip { display: flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 3px 10px 3px 3px; cursor: pointer; }
-    .user-chip img { width: 22px; height: 22px; border-radius: 50%; }
-    .user-chip span { font-size: 11px; color: var(--ink-muted); max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .sync-badge { font-size: 10px; color: var(--ink-muted); text-align: center; margin-top: -6px; margin-bottom: 4px; min-height: 14px; }
+    .sync-badge { font-size: 12px; color: var(--ink-muted); text-align: right; }
     .sync-badge.error { color: var(--danger); }
 
     /* ==================== ONBOARDING / PANTALLA DE BIENVENIDA ====================
@@ -218,6 +202,11 @@
          atrás. 100dvh sigue la altura visible de verdad en cada momento. */
       height: 100vh;
       height: 100dvh;
+      /* Siempre igual en los dos temas: pósters arriba y bloque amarillo abajo. */
+      --bg: #ffd21f; --surface: #ffffff; --surface-2: #ffe88a; --border: #15152b40;
+      --gold: #15152b; --gold-dim: #15152b1a; --gold-ink: #ffffff; --teal: #15152b; --danger: #a80f28;
+      --ink: #15152b; --ink-muted: #15152bd9; --ink-dim: #55556e;
+      color-scheme: light; color: var(--ink);
       background: var(--bg);
       display: flex; flex-direction: column; justify-content: flex-end;
       overflow: hidden;
@@ -226,12 +215,11 @@
     #onboardingPosters {
       position: absolute; inset: 0;
       display: grid; grid-template-columns: repeat(3, 1fr);
-      gap: 3px; padding: 3px;
+      gap: 8px; padding: 8px;
       transform: scale(1.08) rotate(-2deg);
-      opacity: 0.9;
     }
     #onboardingPosters img {
-      width: 100%; height: 100%; object-fit: cover; border-radius: 6px;
+      width: 100%; height: 100%; object-fit: cover; border-radius: 14px;
       background: linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 100%);
       aspect-ratio: 2 / 3;
       animation: fadeInImage 0.4s ease-in-out forwards;
@@ -250,26 +238,22 @@
       background-size: 1000px 100%;
       animation: shimmer 2s infinite;
     }
-    .onboarding-scrim {
-      position: absolute; inset: 0;
-      background: linear-gradient(180deg, var(--bg) 0%, transparent 16%, rgba(10,10,16,0.35) 36%, rgba(10,10,16,0.75) 55%, var(--bg) 80%, var(--bg) 100%);
-    }
     .onboarding-card {
-      position: relative; z-index: 1;
-      padding: 28px 24px 36px;
+      position: relative; z-index: 1; background: var(--bg); border-radius: 36px 36px 0 0;
+      padding: 28px 24px calc(28px + env(safe-area-inset-bottom));
       display: flex; flex-direction: column; align-items: center; gap: 10px;
       text-align: center;
     }
-    .onboarding-card h1 { font-family: 'Bebas Neue', -apple-system, sans-serif; color: var(--gold); font-size: 56px; letter-spacing: 3px; font-weight: 400; text-shadow: 0 2px 3px rgba(0,0,0,0.9), 0 4px 18px rgba(0,0,0,0.85), 0 0 24px var(--gold-dim); }
+    .onboarding-card h1 { font-family: var(--titulo); color: var(--ink); font-size: 50px; font-weight: 900; font-synthesis: none; line-height: 1; }
     .onboarding-card p { color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.4; max-width: 320px; margin-bottom: 10px; }
     #googleBtnOnboarding { margin-top: 4px; }
     .onboarding-divider { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 280px; color: var(--ink-dim); font-size: 12px; margin: 12px 0; }
     .onboarding-divider::before, .onboarding-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
     #onboardingEmailForm { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 280px; }
-    #onboardingEmailForm input { background: var(--surface); border: 1px solid var(--border); color: var(--ink); padding: 13px 14px; border-radius: 10px; font-size: 14px; width: 100%; }
+    #onboardingEmailForm input { background: var(--surface); border: 1px solid var(--border); color: var(--ink); padding: 14px 18px; border-radius: 24px; font-size: 16px; font-weight: 700; width: 100%; }
     #onboardingEmailForm input::placeholder { color: var(--ink-dim); }
     #onboardingEmailForm input:focus { outline: none; border-color: var(--gold); }
-    .onboarding-email-btn { background: var(--gold); color: var(--gold-ink); border: none; padding: 13px; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; margin-top: 2px; }
+    .onboarding-email-btn { background: var(--gold); color: var(--gold-ink); border: none; padding: 14px 22px; border-radius: 26px; font-weight: 900; font-size: 16px; cursor: pointer; margin-top: 2px; }
     .onboarding-email-btn:disabled { opacity: 0.6; }
     .onboarding-toggle-mode { background: none; border: none; color: var(--teal); font-size: 13px; font-weight: 600; cursor: pointer; padding: 12px 6px 4px; }
     .onboarding-error { color: var(--danger); font-size: 13px; min-height: 16px; max-width: 280px; }
@@ -277,25 +261,26 @@
     .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--bg); z-index: 1000; display: none; align-items: flex-start; justify-content: center; }
     .modal-overlay.show { display: flex; }
     .modal-content { background: var(--bg); border: none; border-radius: 0; padding: 24px; padding-top: max(24px, env(safe-area-inset-top)); width: 100%; max-width: 100%; height: 100vh; max-height: 100vh; overflow-y: auto; box-sizing: border-box; }
-    .modal-content h3 { color: var(--gold); font-size: 20px; margin-bottom: 16px; padding-right: 44px; }
-    .modal-content p { color: var(--ink-muted); font-size: 13px; line-height: 1.6; margin-bottom: 12px; }
+    .modal-content h3 { color: var(--ink); font-size: 28px; margin-bottom: 20px; padding-right: 52px; }
+    .modal-content p { color: var(--ink-muted); font-size: 14px; line-height: 1.6; margin-bottom: 12px; }
     .modal-content a { color: var(--teal); text-decoration: none; }
     .modal-content a:hover { text-decoration: underline; }
-    .modal-close { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; background: var(--surface-2); border: 1px solid var(--border); color: var(--ink); width: 36px; height: 36px; border-radius: 10px; cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; z-index: 1001; }
+    .modal-close { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; background: var(--surface-2); border: 1px solid var(--border); color: var(--ink); width: 36px; height: 36px; border-radius: 50%; cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; z-index: 1001; }
 
     /* ==================== MODAL DE AJUSTES ==================== */
-    .ajustes-seccion { border-top: 1px solid var(--border); padding-top: 16px; margin-top: 16px; }
-    .ajustes-seccion:first-of-type { border-top: none; padding-top: 0; margin-top: 0; }
-    .ajustes-seccion-titulo { color: var(--ink-muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
-    .ajustes-cuenta { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .ajustes-seccion { margin-top: 20px; }
+    .ajustes-seccion:first-of-type { margin-top: 0; }
+    .ajustes-seccion-titulo { color: var(--ink); font-size: 16px; font-weight: 900; margin-bottom: 8px; }
+    .ajustes-cuenta { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; padding: 16px; border-radius: 24px; }
+    .ajustes-cuenta > div { min-width: 0; overflow-wrap: anywhere; }
     .ajustes-cuenta img { width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); }
     .ajustes-cuenta-nombre { color: var(--ink); font-weight: 700; font-size: 15px; }
     .ajustes-cuenta-mail { color: var(--ink-muted); font-size: 12px; }
-    .ajustes-btn { width: 100%; background: var(--surface-2); border: 1px solid var(--border); color: var(--ink); padding: 12px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
-    .ajustes-btn.danger { color: var(--danger); border-color: var(--danger); }
+    .ajustes-btn { width: 100%; background: var(--surface); border: none; color: var(--ink); padding: 15px 18px; border-radius: 22px; font-size: 16px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; }
+    .ajustes-btn.danger { color: var(--danger); }
     .ajustes-link-sutil { background: none; border: none; color: var(--ink-muted); font-size: 12px; padding: 6px; cursor: pointer; opacity: 0.7; }
     .ajustes-link-sutil:hover, .ajustes-link-sutil:active { opacity: 1; color: var(--danger); }
-    .ajustes-idioma-menu { margin-top: 8px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .ajustes-idioma-menu { margin-top: 8px; border-radius: 22px; overflow: hidden; }
     .ajustes-idioma-opcion { width: 100%; background: var(--surface); border: none; border-bottom: 1px solid var(--border); color: var(--ink); padding: 12px 14px; font-size: 14px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
     .ajustes-idioma-opcion:last-child { border-bottom: none; }
     .ajustes-idioma-opcion .check { color: var(--gold); font-weight: 700; }
@@ -305,55 +290,56 @@
     .search-box input { padding-right: 46px !important; }
     .search-clear { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border: none; background: none; color: var(--ink-muted); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
     .search-clear[hidden] { display: none; }
-    .search-box input { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid var(--border); background-color: var(--surface); color: var(--ink); font-size: 15px; outline: none; }
+    .search-box input { width: 100%; padding: 15px 20px; border-radius: 28px; border: 2px solid transparent; background-color: var(--surface); color: var(--ink); font-size: 16px; font-weight: 700; outline: none; }
+    .search-box input::placeholder, .fav-search input::placeholder { color: var(--ink-muted); opacity: 1; }
     .search-box input:focus { border-color: var(--gold); }
 
     /* Orden de favoritos */
     .filter-row { display: flex; gap: 8px; }
-    .filter-row select { flex: 1; padding: 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); font-size: 12px; }
+    .filter-row select { flex: 1; padding: 12px 14px; border-radius: 18px; border: none; background: var(--surface); color: var(--ink); font-size: 15px; font-weight: 700; }
 
-    /* Dropdown de filtros de Favoritos: el ícono 🔽 abre un panel flotante
+    /* Dropdown de filtros de Favoritos: el ícono de filtro abre un panel flotante
        con orden/estado/checkbox, en vez de mostrarlos siempre en pantalla. */
     .favs-filtro-wrap { position: relative; }
-    .favs-filtro-btn { background: var(--surface); border: 1px solid var(--border); color: var(--ink-muted); font-size: 14px; padding: 5px 8px; border-radius: 6px; cursor: pointer; width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .favs-filtro-btn.activo { border-color: var(--gold); color: var(--gold); }
-    .favs-filtro-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: 240px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+    .favs-filtro-btn { background: var(--surface); border: none; color: var(--ink); font-size: 22px; border-radius: 50%; cursor: pointer; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .favs-filtro-btn.activo { background: var(--pop-amarillo); color: var(--pop-tinta); }
+    .favs-filtro-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: 260px; background: var(--surface-2); border-radius: 26px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
     .favs-filtro-panel .filter-row { flex-direction: column; }
     .favs-filtro-panel .filter-row select { width: 100%; }
 
     /* Acordeón de Preguntas y respuestas */
-    .faq-item { border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; overflow: hidden; }
-    .faq-pregunta { width: 100%; text-align: left; background: var(--surface); border: none; color: var(--ink); font-size: 14px; font-weight: 600; padding: 14px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .faq-item { background: var(--surface); border-radius: 22px; margin-bottom: 10px; overflow: hidden; }
+    .faq-pregunta { width: 100%; text-align: left; background: none; border: none; color: var(--ink); font-size: 16px; font-weight: 800; padding: 16px 18px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
     .faq-pregunta .faq-flecha { color: var(--gold); transition: transform 0.2s ease; flex-shrink: 0; }
     .faq-item.abierto .faq-pregunta .faq-flecha { transform: rotate(180deg); }
     .faq-respuesta { max-height: 0; overflow: hidden; transition: max-height 0.25s ease; }
     .faq-item.abierto .faq-respuesta { max-height: 300px; }
-    .faq-respuesta p { padding: 0 14px 14px; margin: 0; font-size: 13px; color: var(--ink-muted); line-height: 1.5; }
+    .faq-respuesta p { padding: 0 18px 16px; margin: 0; font-size: 14px; color: var(--ink-muted); line-height: 1.5; }
 
     /* ---- Ayuda ("Cómo usar Hobbi") ---- */
-    .ayuda-item { border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; padding: 14px; }
-    .ayuda-item-titulo { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
-    .ayuda-item-texto { font-size: 13px; color: var(--ink-muted); line-height: 1.5; margin: 0; }
+    .ayuda-item { background: var(--surface); border-radius: 22px; margin-bottom: 10px; padding: 16px 18px; }
+    .ayuda-item-titulo { font-weight: 900; font-size: 16px; margin-bottom: 4px; }
+    .ayuda-item-texto { font-size: 14px; color: var(--ink-muted); line-height: 1.5; margin: 0; }
 
     /* ---- Tour guiado ---- */
     .tour-overlay { position: fixed; inset: 0; z-index: 3000; display: none; }
     .tour-overlay.show { display: block; }
     .tour-spotlight {
-      position: fixed; border-radius: 14px; border: 2px solid var(--gold);
+      position: fixed; border-radius: 30px; border: 3px solid var(--pop-amarillo);
       box-shadow: 0 0 0 9999px rgba(5,5,10,0.8); pointer-events: none;
       transition: top 0.25s ease, left 0.25s ease, width 0.25s ease, height 0.25s ease;
     }
     .tour-tooltip {
       position: fixed; width: min(300px, calc(100vw - 32px));
-      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
-      padding: 16px; z-index: 3001; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      background: var(--bg); border-radius: 26px;
+      padding: 20px; z-index: 3001; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
       transition: top 0.25s ease, left 0.25s ease;
     }
-    .tour-tooltip h4 { margin: 0 0 6px; color: var(--gold); font-size: 15px; }
-    .tour-tooltip p { margin: 0 0 14px; color: var(--ink); font-size: 13px; line-height: 1.45; }
+    .tour-tooltip h4 { margin: 0 0 6px; color: var(--ink); font-size: 18px; }
+    .tour-tooltip p { margin: 0 0 14px; color: var(--ink); font-size: 15px; line-height: 1.45; }
     .tour-tooltip-botones { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .tour-btn-skip { background: none; border: none; color: var(--ink-muted); font-size: 12px; cursor: pointer; padding: 6px 4px; }
-    .tour-btn-next { background: var(--gold); color: var(--gold-ink); border: none; border-radius: 8px; padding: 8px 16px; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; }
+    .tour-btn-next { background: var(--gold); color: var(--gold-ink); border: none; border-radius: 22px; padding: 11px 18px; font-weight: 900; font-size: 14px; cursor: pointer; white-space: nowrap; }
     .tour-dots { display: flex; gap: 5px; }
     .tour-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border); }
     .tour-dot.activo { background: var(--gold); }
@@ -363,14 +349,11 @@
 
     /* Cards de Series */
     .series-list { display: flex; flex-direction: column; gap: 12px; }
-    .card { background-color: var(--surface); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--border); border-left: 4px solid var(--border); position: relative; overflow: hidden; }
-    .card.live { border-left-color: var(--teal); }
-    .card.renewed { border-left-color: var(--gold); }
-    .card.paused { border-left-color: var(--ink-muted); }
-    .card.ended { border-left-color: var(--border); }
-    .card-top { display: flex; gap: 12px; align-items: center; }
+    .card { background-color: var(--surface); border-radius: 28px; padding: 14px; display: flex; flex-direction: column; gap: 8px; position: relative; overflow: hidden; }
+    .card.con-color { background-color: var(--c); }
+    .card-top { display: flex; gap: 16px; align-items: center; }
     .card img {
-      width: 60px; height: 85px; object-fit: cover; border-radius: 8px;
+      width: 88px; height: 124px; object-fit: cover; border-radius: 16px; display: block;
       background: linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 100%);
       cursor: pointer; flex-shrink: 0;
       animation: fadeInImage 0.3s ease-in-out forwards;
@@ -378,186 +361,180 @@
     }
     .card-info { flex: 1; cursor: pointer; min-width: 0; }
     .card-poster-wrap { position: relative; flex-shrink: 0; }
-    .card-poster-wrap .poster-rating-badge { position: absolute; top: 3px; right: 3px; font-size: 9px; padding: 1px 4px; border-radius: 5px; }
-    .card-info h3 { font-size: 16px; margin-bottom: 4px; }
-    .card-info .status { font-size: 11px; color: var(--teal); font-weight: bold; margin-bottom: 6px; }
-    .card-info .status.ended { color: var(--ink-dim); }
-    .card-info .status.paused { color: var(--ink-muted); }
-    .card-info .status.renewed { color: var(--gold); }
-    .rating-linea { font-size: 12px; color: var(--gold); font-weight: 700; margin-top: 2px; margin-bottom: 4px; }
-    .fav-btn { background: none; border: none; font-size: 22px; cursor: pointer; padding: 4px; flex-shrink: 0; }
-    .icon-btn { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; text-decoration: none; flex-shrink: 0; cursor: pointer; }
+    .card-info h3 { font-size: 19px; margin-bottom: 6px; overflow-wrap: break-word; }
+    .card-info .status { font-size: 14px; color: var(--ink); font-weight: 800; margin-bottom: 4px; }
+    .rating-linea { font-size: 14px; color: var(--ink); font-weight: 800; }
+    .fav-btn { background: none; border: none; color: var(--ink); font-size: 28px; cursor: pointer; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .icon-btn { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; background: var(--surface); border: none; border-radius: 50%; text-decoration: none; flex-shrink: 0; cursor: pointer; }
 
     /* Barra de Progreso */
-    .progress-bar-bg { background: var(--surface-2); border-radius: 6px; height: 8px; width: 100%; overflow: hidden; margin-top: 6px; }
-    .progress-bar-fill { background: var(--teal); height: 100%; width: 0%; transition: width 0.3s; }
-    .progress-text { font-size: 11px; color: var(--ink-muted); margin-top: 3px; }
+    .progress-bar-bg { background: var(--surface-2); border-radius: 7px; height: 14px; width: 100%; overflow: hidden; margin-top: 6px; }
+    .progress-bar-fill { background: var(--teal); border-radius: 7px; height: 100%; width: 0%; transition: width 0.3s; }
+    .progress-text { font-size: 13px; color: var(--ink); margin-top: 4px; }
 
-    .next-air { font-size: 11px; color: var(--ink-muted); margin-top: 4px; }
+    .next-air { font-size: 14px; color: var(--ink); }
 
     /* Detalle de Serie */
-    .back-btn { background: var(--surface-2); color: var(--ink); border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; margin-bottom: 12px; font-weight: bold; }
-    .detail-header { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 20px 16px; border-radius: 14px; margin-bottom: 16px; border: 1px solid var(--border); position: relative; background: rgba(0,0,0,0.3); }
-    .detail-header::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-image: var(--detail-header-bg); background-size: cover; background-position: center; filter: blur(40px); opacity: 0.4; border-radius: 14px; z-index: 0; pointer-events: none; }
-    .detail-header > * { position: relative; z-index: 1; }
+    .back-btn { background: var(--surface); color: var(--ink); border: none; padding: 11px 18px; min-height: 44px; align-self: flex-start; border-radius: 22px; cursor: pointer; margin-bottom: 12px; font-weight: 800; font-size: 15px; }
+    /* En el detalle, Volver va encima del bloque de color, que ocupa todo el ancho. */
+    #detailView { position: relative; }
+    #detailBackBtn { position: absolute; top: 0; left: 0; z-index: 2; background: #ffffff66; color: var(--pop-tinta); }
+    [data-theme="dark"] #detailView:not(:has(.detail-header)) #detailBackBtn { background: var(--surface); color: var(--ink); }
+    [data-theme="light"] #detailView:not(:has(.detail-header)) #detailBackBtn { background: var(--surface); }
+    #detailContent > p { padding-top: 64px; }
+    .detail-header { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; margin: -16px -16px 20px; padding: 72px 20px 26px; border-radius: 0 0 40px 40px; position: relative; }
     .detail-header .detail-poster {
-      width: 160px; height: 230px; object-fit: cover; border-radius: 12px;
-      box-shadow: 0 8px 28px rgba(0,0,0,0.5);
+      width: 160px; height: 230px; object-fit: cover; border-radius: 24px;
+      transform: rotate(-3deg); margin-bottom: 8px;
       background: linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 100%);
       animation: fadeInImage 0.35s ease-in-out forwards;
       opacity: 0;
     }
-    .detail-header .detail-rating { font-size: 13px; font-weight: 700; color: var(--gold); display: flex; align-items: center; gap: 5px; }
-    .detail-header h2 { font-size: 20px; }
-    .detail-header .detail-tags { font-size: 12px; color: var(--ink-muted); }
-    .detail-header .fav-btn { position: absolute; top: 12px; right: 12px; }
-    .detail-bg-blur { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-size: cover; background-position: center; filter: blur(40px); opacity: 0.15; z-index: -1; pointer-events: none; }
-    .synopsis { color: var(--ink-muted); font-size: 13px; line-height: 1.6; margin-bottom: 16px; }
+    .detail-header .detail-rating { font-size: 16px; font-weight: 800; color: var(--ink); display: flex; align-items: center; gap: 5px; }
+    .detail-header h2 { font-size: 30px; overflow-wrap: break-word; max-width: 100%; }
+    .detail-header .detail-tags { font-size: 15px; color: var(--ink); font-weight: 700; }
+    .detalle-progreso { width: 100%; }
+    .detalle-progreso[hidden] { display: none; }
+    .detail-header .fav-btn { position: absolute; top: 16px; right: 14px; }
+    .synopsis { color: var(--ink); font-size: 15px; line-height: 1.6; margin-bottom: 16px; }
     .synopsis p { margin-bottom: 8px; }
     .synopsis p:last-child { margin-bottom: 0; }
-    .translate-btn { display: inline-block; font-size: 12px; color: var(--teal); font-weight: 700; cursor: pointer; }
-    .schedule-badge { background: var(--teal-dim); color: var(--teal); border: 1px solid var(--teal); padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: bold; margin-top: 6px; display: inline-block; }
-    .schedule-badge.muted { background: var(--surface-2); color: var(--ink-muted); border: 1px solid var(--border); }
-    .schedule-badge.renewed { background: var(--gold-dim); color: var(--gold); border: 1px solid var(--gold); }
+    .translate-btn { display: inline-block; font-size: 14px; color: var(--teal); font-weight: 700; cursor: pointer; }
+    .schedule-badge { background: var(--surface); color: var(--ink); padding: 9px 16px; border-radius: 20px; font-size: 14px; font-weight: 800; line-height: 1.35; margin-top: 6px; display: inline-block; }
 
     /* Acordeón e Ítems de Episodios */
-    details { background: var(--surface); border-radius: 10px; margin-bottom: 10px; border: 1px solid var(--border); overflow: hidden; }
-    summary { padding: 14px; font-weight: bold; cursor: pointer; background: var(--surface-2); list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    details { margin-bottom: 10px; }
+    summary { padding: 10px 10px 10px 20px; min-height: 60px; font-size: 17px; font-weight: 900; cursor: pointer; background: var(--surface); border-radius: 28px; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    details[open] summary { background: var(--c); color: var(--pop-tinta); margin-bottom: 8px; }
     summary::-webkit-details-marker { display: none; }
     .season-actions { display: flex; gap: 8px; align-items: center; }
-    .mark-season-btn { background: var(--surface-2); color: var(--ink-muted); border: none; padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; }
-    .mark-season-btn:hover { background: var(--teal); color: var(--gold-ink); }
+    .mark-season-btn { background: var(--surface-2); color: var(--ink); border: none; border-radius: 20px; font-size: 14px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    details[open] .mark-season-btn:not(.active) { background: #ffffff80; color: var(--pop-tinta); }
 
-    .episode-item { padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 13px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .episode-item:last-child { border-bottom: none; }
-    .episode-left { display: flex; align-items: center; gap: 10px; flex: 1; }
-    .ep-checkbox { width: 18px; height: 18px; accent-color: var(--teal); cursor: pointer; }
+    .episode-item { padding: 10px 12px 10px 18px; min-height: 58px; margin-bottom: 8px; border-radius: 22px; background: var(--surface); font-size: 15px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    /* Visto: se tiñe con el color de la serie */
+    .episode-item:has(.ep-checkbox:checked) { background: color-mix(in srgb, var(--c) 32%, var(--bg)); --ink-muted: color-mix(in srgb, var(--ink) 84%, transparent); }
+    .episode-left { display: contents; }
+    .ep-title { flex: 1; min-width: 0; font-weight: 800; overflow-wrap: break-word; }
+    .ep-checkbox { appearance: none; -webkit-appearance: none; order: 3; flex-shrink: 0; position: relative; width: 34px; height: 34px; border-radius: 50%; background: var(--bg); border: 2px solid var(--ink-dim); cursor: pointer; }
+    .ep-checkbox::after { content: ''; position: absolute; inset: -6px; }
+    .ep-checkbox:checked { background: var(--gold); border-color: var(--gold); }
+    .ep-checkbox:checked::before { content: ''; position: absolute; left: 10px; top: 4px; width: 7px; height: 14px; border: solid var(--gold-ink); border-width: 0 3px 3px 0; transform: rotate(45deg); }
     .ep-checkbox:disabled { opacity: 0.35; cursor: not-allowed; }
     .episode-item.future-episode { opacity: 0.78; }
     .episode-item.future-episode .ep-title { color: var(--ink-muted); }
-    .ep-title.watched { text-decoration: line-through; color: var(--ink-dim); }
-    .mark-season-btn.active { background: var(--teal); color: var(--gold-ink); box-shadow: 0 0 0 1px #2dd7c455; }
+    .ep-title.watched { color: var(--ink-muted); }
+    .mark-season-btn.active { background: var(--teal); color: var(--gold-ink); }
     .mark-season-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .ep-date { color: var(--ink-muted); font-size: 11px; white-space: nowrap; }
+    .ep-date { color: var(--ink-muted); font-size: 13px; white-space: nowrap; }
 
-    /* Tarjetas del Calendario */
-    .calendar-card { background: var(--surface); border-radius: 12px; padding: 12px; border-left: 4px solid var(--gold); margin-bottom: 10px; border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-    .calendar-date { font-size: 12px; color: var(--ink-muted); font-weight: bold; margin-bottom: 4px; }
 
-    /* Línea de tiempo de próximos estrenos (píldora dorada, luces de marquesina) */
-    .timeline { position: relative; }
-    .timeline-track { position: absolute; left: 0; width: 64px; border-radius: 32px; background: linear-gradient(180deg, #f2a93b 0%, #d98a1f 35%, #a8630f 68%, #5c3508 100%); box-shadow: 0 0 20px var(--gold-dim); z-index: 0; }
-    .timeline-items { position: relative; z-index: 1; }
-    .timeline-item { position: relative; display: flex; align-items: flex-start; gap: 14px; margin-bottom: 20px; min-height: 74px; }
+    /* Próximos estrenos: cuánto falta (pastilla amarilla) + tarjeta de la serie */
+    .timeline-item { display: flex; align-items: stretch; gap: 10px; margin-bottom: 12px; }
     .timeline-item:last-child { margin-bottom: 0; }
-    .timeline-marker { width: 64px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 16px; }
-    .timeline-marker .time-value { font-family: 'Bebas Neue', -apple-system, sans-serif; font-size: 26px; letter-spacing: 0.5px; color: #fff; line-height: 1; text-shadow: 0 1px 4px rgba(0,0,0,0.4); }
-    .timeline-marker .time-unit { font-size: 10px; color: rgba(255,255,255,0.9); text-transform: uppercase; letter-spacing: 0.4px; margin-top: 3px; font-weight: 700; }
-    .timeline-dot { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid rgba(0,0,0,0.2); margin-top: 10px; box-shadow: 0 0 0 4px rgba(0,0,0,0.12); flex-shrink: 0; }
-    .timeline-card { flex: 1; min-width: 0; display: flex; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 10px; margin-top: 14px; cursor: pointer; }
-    .timeline-card img { width: 52px; height: 74px; object-fit: cover; border-radius: 8px; background: var(--bg); flex-shrink: 0; }
+    .timeline-marker { width: 68px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; border-radius: 26px; background: var(--pop-amarillo); }
+    .timeline-marker .time-value { font-family: var(--titulo); font-size: 24px; color: var(--pop-tinta); line-height: 1; }
+    .timeline-marker .time-unit { font-size: 13px; color: var(--pop-tinta); margin-top: 2px; font-weight: 800; }
+    .timeline-card { flex: 1; min-width: 0; display: flex; gap: 12px; align-items: center; border-radius: 26px; padding: 12px; cursor: pointer; }
+    .timeline-card img { width: 62px; height: 88px; object-fit: cover; border-radius: 14px; flex-shrink: 0; }
     .timeline-card-info { min-width: 0; }
-    .timeline-card-info h4 { font-size: 15px; margin-bottom: 4px; }
-    .timeline-badge { font-size: 12px; color: var(--gold); font-weight: 600; margin-bottom: 3px; }
-    .timeline-date { font-size: 11px; color: var(--ink-muted); }
+    .timeline-card-info h4 { font-size: 17px; margin-bottom: 4px; overflow-wrap: break-word; }
+    .timeline-badge { font-size: 14px; color: var(--ink); font-weight: 800; margin-bottom: 3px; }
+    .timeline-date { font-size: 13px; color: var(--ink-muted); }
 
     /* Sección "Episodios sin ver" en Calendario: cards simples sin cuenta
        regresiva (son del pasado) + botón de check para marcar visto ahí mismo. */
-    .sinver-card { display: flex; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 10px; margin-top: 10px; }
-    .sinver-card img { width: 52px; height: 74px; object-fit: cover; border-radius: 8px; background: var(--bg); flex-shrink: 0; cursor: pointer; }
+    .sinver-card { display: flex; gap: 14px; align-items: center; border-radius: 26px; padding: 12px; margin-top: 10px; }
+    .sinver-card img { width: 62px; height: 88px; object-fit: cover; border-radius: 14px; flex-shrink: 0; cursor: pointer; }
     .sinver-info { min-width: 0; flex: 1; cursor: pointer; }
-    .sinver-info h4 { font-size: 15px; margin-bottom: 4px; }
-    .sinver-badge { font-size: 12px; color: var(--teal); font-weight: 600; margin-bottom: 3px; }
-    .sinver-fecha { font-size: 11px; color: var(--ink-muted); }
-    .sinver-check { flex-shrink: 0; width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--ink-muted); font-size: 17px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-    .sinver-check:hover, .sinver-check:active { border-color: var(--teal); color: var(--teal); }
+    .sinver-info h4 { font-size: 17px; margin-bottom: 4px; overflow-wrap: break-word; }
+    .sinver-badge { font-size: 14px; color: var(--ink); font-weight: 800; margin-bottom: 3px; }
+    .sinver-fecha { font-size: 13px; color: var(--ink-muted); }
+    .sinver-check { flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; border: none; background: #ffffff8c; color: var(--ink); font-size: 20px; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .sinver-check:hover, .sinver-check:active { background: var(--pop-tinta); color: #ffffff; }
 
-    .sinver-grupo { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; margin-top: 10px; overflow: hidden; }
-    .sinver-grupo-header { width: 100%; display: flex; gap: 12px; align-items: center; background: none; border: none; padding: 10px; cursor: pointer; text-align: left; }
-    .sinver-grupo-header img { width: 52px; height: 74px; object-fit: cover; border-radius: 8px; background: var(--bg); flex-shrink: 0; }
+    .sinver-grupo { border-radius: 26px; margin-top: 10px; overflow: hidden; }
+    .sinver-grupo-header { width: 100%; display: flex; gap: 14px; align-items: center; background: none; border: none; color: inherit; padding: 12px 18px 12px 12px; cursor: pointer; text-align: left; }
+    .sinver-grupo-header img { width: 62px; height: 88px; object-fit: cover; border-radius: 14px; flex-shrink: 0; }
     .sinver-grupo-flecha { color: var(--teal); flex-shrink: 0; transition: transform 0.2s ease; }
     .sinver-grupo.abierto .sinver-grupo-flecha { transform: rotate(180deg); }
     .sinver-grupo-detalle { max-height: 0; overflow: hidden; transition: max-height 0.25s ease; padding: 0 10px; }
     .sinver-grupo.abierto .sinver-grupo-detalle { max-height: 2000px; padding-bottom: 10px; }
-    .sinver-grupo .sinver-card { margin-top: 8px; }
+    .sinver-grupo .sinver-card { margin-top: 8px; background: #ffffff59; border-radius: 20px; }
     .sinver-grupo .sinver-card:first-child { margin-top: 0; }
     @media (prefers-reduced-motion: reduce) {
       .sinver-grupo-flecha, .sinver-grupo-detalle { transition: none; }
     }
 
     /* Toast de errores/avisos */
-    #toastHolder { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 10000; display: flex; flex-direction: column; gap: 8px; align-items: center; width: 100%; max-width: 480px; padding: 0 16px; pointer-events: none; }
-    .toast { background: var(--surface-2); border: 1px solid var(--border); color: var(--ink); font-size: 13px; padding: 10px 14px; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.4); opacity: 0; transform: translateY(8px); transition: opacity 0.25s, transform 0.25s; max-width: 100%; text-align: center; }
+    #toastHolder { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 10000; display: flex; flex-direction: column; gap: 8px; align-items: center; width: 100%; max-width: 480px; padding: 0 16px; pointer-events: none; }
+    .toast { background: var(--surface-2); border: 2px solid transparent; color: var(--ink); font-size: 14px; font-weight: 800; padding: 12px 18px; border-radius: 24px; box-shadow: 0 4px 16px rgba(21,21,43,0.25); opacity: 0; transform: translateY(8px); transition: opacity 0.25s, transform 0.25s; max-width: 100%; text-align: center; }
     .toast.show { opacity: 1; transform: translateY(0); }
     .toast.error { border-color: var(--danger); }
     .toast.con-accion { pointer-events: auto; display: flex; align-items: center; gap: 12px; text-align: left; }
-    .toast .toast-accion { background: none; border: none; color: var(--gold); font-weight: 800; font-size: 13px; cursor: pointer; padding: 8px 6px; margin: -8px -6px; flex-shrink: 0; text-transform: uppercase; letter-spacing: 0.3px; }
+    .toast .toast-accion { background: none; border: none; color: var(--gold); font-weight: 900; font-size: 14px; text-decoration: underline; cursor: pointer; padding: 10px 6px; margin: -10px -6px; flex-shrink: 0; }
     .toast.ok { border-color: var(--teal); }
 
     /* Banda de "sin conexión" */
-    #offlineBanner { display: none; background: var(--danger-dim); color: var(--danger); border: 1px solid var(--danger); font-size: 12px; font-weight: 700; text-align: center; padding: 8px; border-radius: 10px; }
+    #offlineBanner { display: none; background: var(--danger-dim); color: var(--danger); font-size: 14px; font-weight: 800; text-align: center; padding: 10px 14px; border-radius: 20px; }
     #offlineBanner.show { display: block; }
-    #updateBanner { display: none; align-items: center; justify-content: center; gap: 10px; background: rgba(45, 212, 191, 0.12); color: var(--accent, #2dd4bf); border: 1px solid var(--accent, #2dd4bf); font-size: 12px; font-weight: 700; text-align: center; padding: 8px 10px; border-radius: 10px; margin-top: 8px; flex-wrap: wrap; }
+    #updateBanner { display: none; align-items: center; justify-content: center; gap: 10px; background: var(--pop-amarillo); color: var(--pop-tinta); font-size: 14px; font-weight: 800; text-align: center; padding: 10px 14px; border-radius: 22px; margin-top: 8px; flex-wrap: wrap; }
     #updateBanner.show { display: flex; }
-    #updateBanner button { background: var(--accent, #2dd4bf); color: #0a0a13; border: none; border-radius: 8px; padding: 4px 12px; font-size: 12px; font-weight: 800; cursor: pointer; }
+    #updateBanner button { background: var(--pop-tinta); color: #ffffff; border: none; border-radius: 18px; padding: 8px 16px; font-size: 14px; font-weight: 900; cursor: pointer; }
 
-    /* Botón de activar notificaciones */
-    #notifBtn.on { border-color: var(--gold); color: var(--gold); background: var(--gold-dim); }
 
     /* Filtros de Favoritos (buscador local + estado + toggle pendientes) */
-    .fav-search input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); font-size: 13px; outline: none; }
+    .fav-search input { width: 100%; padding: 13px 20px; border-radius: 26px; border: 2px solid transparent; background: var(--surface); color: var(--ink); font-size: 16px; font-weight: 700; outline: none; }
     .fav-search input:focus { border-color: var(--gold); }
-    .pendientes-toggle { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-muted); cursor: pointer; user-select: none; }
-    .pendientes-toggle input { width: 16px; height: 16px; accent-color: var(--gold); cursor: pointer; }
+    .pendientes-toggle { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--ink); cursor: pointer; user-select: none; }
+    .pendientes-toggle input { width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--gold); cursor: pointer; }
 
     /* Badge "Nuevo" sobre episodios ya estrenados y sin ver */
-    .badge-nuevo { display: inline-block; background: var(--danger); color: #fff; font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 6px; margin-left: 6px; vertical-align: middle; letter-spacing: 0.3px; }
+    .badge-nuevo { display: inline-block; background: var(--pop-tinta); color: #fff; font-size: 12px; line-height: 1.3; font-weight: 800; padding: 3px 9px; border-radius: 12px; margin-left: 8px; vertical-align: middle; }
 
     /* Swipe-to-delete en las cards de Favoritos */
-    .swipe-wrapper { position: relative; border-radius: 14px; overflow: hidden; }
-    .swipe-delete-bg { position: absolute; inset: 0; background: var(--danger); display: flex; align-items: center; justify-content: flex-end; padding-right: 22px; font-size: 22px; opacity: 0; transition: opacity 0.1s ease; }
+    .swipe-wrapper { position: relative; border-radius: 28px; overflow: hidden; }
+    .swipe-delete-bg { position: absolute; inset: 0; background: var(--danger); display: flex; align-items: center; justify-content: flex-end; padding-right: 26px; font-size: 28px; color: var(--bg); opacity: 0; transition: opacity 0.1s ease; }
     .swipe-visto-bg { position: absolute; inset: 0; background: var(--teal); display: flex; align-items: center; justify-content: flex-start; padding-left: 22px; font-size: 22px; color: var(--bg); font-weight: 700; opacity: 0; transition: opacity 0.1s ease; }
-    .swipe-wrapper .card { position: relative; transition: transform 0.2s; touch-action: pan-y; background-color: var(--surface); }
+    .swipe-wrapper .card { position: relative; transition: transform 0.2s; touch-action: pan-y; }
 
     /* Pull-to-refresh del Calendario */
 
     /* Skeleton de carga (favoritos actualizándose por pull-to-refresh) */
-    .skeleton-block { background: linear-gradient(90deg, var(--surface-2) 25%, var(--border) 50%, var(--surface-2) 75%); background-size: 200% 100%; border-radius: 6px; animation: skeleton-pulse 1.3s ease-in-out infinite; }
+    .skeleton-block { background: linear-gradient(90deg, var(--surface-2) 25%, var(--border) 50%, var(--surface-2) 75%); background-size: 200% 100%; border-radius: 14px; animation: skeleton-pulse 1.3s ease-in-out infinite; }
     @keyframes skeleton-pulse { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 
     /* Modal de confirmación (eliminar de favoritos) */
     .confirm-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 24px; }
-    .confirm-box { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; max-width: 320px; width: 100%; text-align: center; }
-    .confirm-title { font-size: 16px; font-weight: 800; color: var(--ink); margin-bottom: 8px; }
-    .confirm-msg { font-size: 13px; color: var(--ink-muted); line-height: 1.5; margin-bottom: 18px; }
+    .confirm-box { background: var(--bg); border-radius: 30px; padding: 24px; max-width: 320px; width: 100%; text-align: center; }
+    .confirm-title { font-size: 20px; color: var(--ink); margin-bottom: 8px; }
+    .confirm-msg { font-size: 15px; color: var(--ink-muted); line-height: 1.5; margin-bottom: 18px; }
     .confirm-actions { display: flex; gap: 10px; }
-    .confirm-btn { flex: 1; padding: 11px; border-radius: 10px; border: none; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .confirm-btn { flex: 1; padding: 14px; border-radius: 26px; border: none; font-weight: 900; font-size: 15px; cursor: pointer; }
     .confirm-btn.cancel { background: var(--surface-2); color: var(--ink); }
-    .confirm-btn.delete { background: var(--danger); color: #fff; }
+    .confirm-btn.delete { background: #c4203a; color: #fff; }
 
     /* Estados (inicio de búsqueda, sin resultados, error, sin conexión) */
     .estado-vacio { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 26px 16px; color: var(--ink-muted); }
     .estado-vacio .estado-icono svg { width: 52px; height: 52px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; display: block; }
     .estado-vacio.inicio { color: var(--gold); }
     .estado-vacio.error { color: var(--danger); }
-    .estado-vacio .estado-texto { font-size: 14px; line-height: 1.5; color: var(--ink); max-width: 300px; }
-    .estado-vacio.inicio .estado-texto { color: var(--ink-muted); font-size: 13px; }
-    .estado-vacio .estado-pista { font-size: 12px; line-height: 1.5; color: var(--ink-muted); max-width: 300px; }
-    .estado-reintentar { margin-top: 4px; min-height: 40px; padding: 0 20px; border-radius: 20px; border: 1px solid var(--gold); background: transparent; color: var(--gold); font-weight: 700; font-size: 13px; cursor: pointer; }
-    .estado-reintentar:active { background: var(--gold-dim); }
+    .estado-vacio .estado-texto { font-size: 17px; font-weight: 800; line-height: 1.5; color: var(--ink); max-width: 300px; }
+    .estado-vacio .estado-pista { font-size: 15px; line-height: 1.5; color: var(--ink-muted); max-width: 300px; }
+    .estado-reintentar { margin-top: 4px; min-height: 48px; padding: 0 24px; border-radius: 24px; border: none; background: var(--gold); color: var(--gold-ink); font-weight: 900; font-size: 15px; cursor: pointer; }
 
     /* Chips de plataforma (Nuevos episodios) */
     .chips-plataforma { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 10px; padding-bottom: 2px; scrollbar-width: none; }
     .chips-plataforma::-webkit-scrollbar { display: none; }
-    .chip-plat { flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: var(--ink-muted); font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 20px; cursor: pointer; white-space: nowrap; }
-    .chip-plat.active { background: var(--gold); color: var(--gold-ink); border-color: var(--gold); }
+    .chip-plat { flex-shrink: 0; border: none; background: var(--surface); color: var(--ink); font-size: 14px; font-weight: 800; padding: 6px 12px; border-radius: 20px; cursor: pointer; white-space: nowrap; }
+    .chip-plat.active { background: var(--gold); color: var(--gold-ink); }
 
     /* "HOY" sobre episodios que salen hoy, y tilde de visto en el riel */
-    .hoy-badge { position: absolute; top: 6px; left: 6px; z-index: 2; display: flex; align-items: center; gap: 4px; background: var(--gold); color: var(--gold-ink); font-size: 9px; font-weight: 800; letter-spacing: 0.4px; padding: 2px 6px; border-radius: 6px; line-height: 1.3; }
+    .hoy-badge { position: absolute; top: 16px; left: 16px; z-index: 2; display: flex; align-items: center; gap: 4px; background: var(--pop-amarillo); color: var(--pop-tinta); font-size: 12px; font-weight: 900; padding: 2px 8px; border-radius: 10px; line-height: 1.3; }
     .hoy-punto { width: 5px; height: 5px; border-radius: 50%; background: currentColor; animation: hoyPulso 1.6s ease-in-out infinite; }
     @keyframes hoyPulso { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
-    .ep-visto-btn { position: absolute; top: 108px; right: 6px; z-index: 3; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border); background: rgba(0,0,0,0.75); color: var(--ink-muted); font-size: 15px; font-weight: 800; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
-    .ep-visto-btn.active { background: var(--teal); border-color: var(--teal); color: var(--bg); }
+    .ep-visto-btn { position: absolute; top: 134px; right: 16px; z-index: 3; width: 30px; height: 30px; border-radius: 50%; border: none; background: #ffffffe0; color: var(--pop-tinta); font-size: 15px; font-weight: 800; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+    .ep-visto-btn.active { background: var(--pop-tinta); color: #ffffff; }
 
     /* Entrada al abrir una serie desde una tarjeta: sube y se asienta */
     @keyframes detalleEntrando { from { opacity: 0; transform: translateY(18px) scale(0.985); } to { opacity: 1; transform: none; } }
@@ -573,41 +550,56 @@
     .ep-visto-btn { width: 36px; height: 36px; font-size: 16px; }
     .ep-visto-btn::after { content: ''; position: absolute; inset: -4px; }
     .chip-plat { min-height: 40px; padding: 0 14px; display: inline-flex; align-items: center; }
-    .ep-checkbox { width: 24px; height: 24px; }
-    .mark-season-btn { padding: 9px 12px; }
+    .mark-season-btn { padding: 10px 16px; min-height: 40px; }
     .ver-mas-btn, .translate-btn { display: inline-block; padding: 12px 6px; margin: -12px -6px; }
-    [role="button"]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 8px; }
+    [role="button"]:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
     /* Carruseles de descubrimiento en la pantalla de Buscar */
-    .discover-section { margin-bottom: 22px; }
-    .discover-section h3 { font-size: 20px; color: var(--gold); margin-bottom: 10px; }
-    .discover-rail { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+    .discover-section { margin-bottom: 28px; }
+    .discover-section h3 { font-size: 21px; color: var(--gold); margin-bottom: 10px; }
+    /* El riel llega hasta los bordes de la pantalla */
+    .discover-rail { display: flex; align-items: flex-start; gap: 12px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 6px; scrollbar-width: none; }
     .discover-rail::-webkit-scrollbar { display: none; }
-    .discover-item { flex-shrink: 0; width: 102px; cursor: pointer; }
-    .discover-item img { width: 102px; height: 146px; object-fit: cover; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); display: block; }
+    .discover-item { flex-shrink: 0; width: 120px; cursor: pointer; }
+    .discover-item img { width: 120px; height: 172px; object-fit: cover; border-radius: 18px; background: var(--surface); display: block; }
+    /* Episodios y estrenos con fecha: tarjeta del color de la serie */
+    .discover-item.con-color { width: 144px; align-self: stretch; padding: 10px 10px 14px; border-radius: 26px; }
+    .discover-item.con-color img { width: 124px; height: 164px; border-radius: 18px; }
+    .discover-item.con-color .poster-rating-badge { top: 16px; right: 16px; }
     .discover-item.has-rating { position: relative; }
-    .poster-rating-badge { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.75); color: var(--gold); font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 6px; line-height: 1.3; z-index: 2; }
-    .discover-name { font-size: 11px; color: var(--ink); margin-top: 6px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .poster-rating-badge { position: absolute; top: 7px; right: 7px; background: var(--pop-tinta); color: #ffffff; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 10px; line-height: 1.3; z-index: 2; }
+    .discover-name { font-size: 14px; font-weight: 800; color: var(--ink); margin-top: 7px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     /* Sugerencias en Favoritos vacío: grilla de pósters con un corazón para agregar */
     .sugeridas { margin-top: 12px; }
     .sugeridas-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
     .sugeridas-grid .discover-item { width: auto; }
     .sugeridas-grid .discover-item img { width: 100%; height: auto; aspect-ratio: 102 / 146; }
     .sugerida-poster { position: relative; }
-    .sugerida-agregar { position: absolute; right: 4px; bottom: 4px; width: 44px; height: 44px; border: none; border-radius: 50%; background: rgba(0,0,0,0.75); font-size: 20px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 2; }
+    .sugerida-agregar { position: absolute; right: 4px; bottom: 4px; width: 44px; height: 44px; border: none; border-radius: 50%; background: var(--pop-tinta); color: #ffffff; font-size: 23px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 2; }
     .actor-item { width: 84px; text-align: center; }
-    .actor-item img { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; background: var(--surface); border: 1px solid var(--border); }
-    .ver-mas-btn { font-size: 12px; color: var(--gold); font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+    .actor-item img { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; background: var(--surface); }
+    /* Serie destacada, arriba de todo en Inicio */
+    .destacada { position: relative; display: flex; flex-direction: column; gap: 16px; margin-bottom: 28px; padding: 20px; border-radius: 32px; cursor: pointer; }
+    .destacada.cargando { height: 322px; cursor: default; border-radius: 32px; }
+    .destacada-arriba { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+    .destacada-texto { flex: 1; min-width: 0; font-size: 15px; font-weight: 800; line-height: 1.35; }
+    .destacada-texto h2 { font-family: var(--titulo); font-weight: 900; font-synthesis: none; font-size: clamp(21px, 7.2vw, 29px); line-height: 1.08; margin: 8px 0; overflow-wrap: break-word; }
+    .destacada img { width: clamp(112px, 37vw, 148px); aspect-ratio: 148 / 212; object-fit: cover; border-radius: 20px; transform: rotate(4deg); flex-shrink: 0; }
+    .destacada-btn { width: 100%; min-height: 54px; border: none; border-radius: 27px; background: var(--pop-tinta); color: #ffffff; font-size: 18px; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .destacada-btn.siguiendo { background: #ffffff8c; color: var(--pop-tinta); }
+
+    .ver-mas-btn { font-size: 14px; color: var(--ink); font-weight: 800; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
 
     /* Próximas temporadas */
-    .upcoming-seasons-title { font-family: 'Bebas Neue', -apple-system, sans-serif; letter-spacing: 0.5px; color: var(--gold); font-size: 22px; margin: 4px 0 12px; }
-    .season-upcoming-card { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--gold); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+    .upcoming-seasons-title { color: var(--ink); font-size: 22px; margin: 4px 0 12px; }
+    .season-upcoming-card { background: var(--surface); border-radius: 26px; padding: 12px; margin-bottom: 10px; }
+    .season-upcoming-card.con-color { background: var(--c); }
     .season-upcoming-top { display: flex; gap: 12px; align-items: center; cursor: pointer; }
-    .season-upcoming-top img { width: 52px; height: 74px; object-fit: cover; border-radius: 8px; background: var(--bg); flex-shrink: 0; }
+    .season-upcoming-top img { width: 62px; height: 88px; object-fit: cover; border-radius: 14px; flex-shrink: 0; }
     .season-upcoming-info { min-width: 0; flex: 1; }
-    .season-upcoming-info h4 { font-size: 15px; margin-bottom: 6px; }
-    .season-label { color: var(--gold); font-size: 13px; font-weight: 700; margin-bottom: 4px; }
-    .season-meta { color: var(--ink-muted); font-size: 12px; line-height: 1.5; }
+    .season-upcoming-info h4 { font-size: 17px; margin-bottom: 6px; overflow-wrap: break-word; }
+    .season-label { color: var(--ink); font-size: 14px; font-weight: 800; margin-bottom: 4px; }
+    .season-meta { color: var(--ink-muted); font-size: 13px; line-height: 1.5; }
   </style>
 </head><body class="sin-scroll verificando-sesion">
 
@@ -617,11 +609,10 @@
 <!-- Pantalla de bienvenida / login obligatorio (collage de pósters + Google + email) -->
 <div id="onboardingScreen">
   <div id="onboardingPosters"></div>
-  <div class="onboarding-scrim"></div>
   <div class="onboarding-card">
-    <h1>HOBBI</h1>
+    <h1>hobbi</h1>
     <p id="onboardingTagline">Todas tus series, en un solo lugar.</p>
-    <button type="button" id="googleBtnOnboarding" class="onboarding-email-btn" style="background:#fff; color:#1f1f1f; display:flex; align-items:center; justify-content:center; gap:8px;" onclick="iniciarLoginGoogle()">
+    <button type="button" id="googleBtnOnboarding" class="onboarding-email-btn" style="background:#fff; color:#15152b; width:100%; max-width:280px; display:flex; align-items:center; justify-content:center; gap:8px;" onclick="iniciarLoginGoogle()">
       <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84c-.21 1.13-.85 2.08-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.81.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33C2.44 15.98 5.48 18 9 18z"/><path fill="#FBBC05" d="M3.97 10.72c-.18-.54-.28-1.12-.28-1.72s.1-1.18.28-1.72V4.95H.96C.35 6.17 0 7.55 0 9s.35 2.83.96 4.05l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.59-2.59C13.46.89 11.43 0 9 0 5.48 0 2.44 2.02.96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg>
       Continuar con Google
     </button>
@@ -637,14 +628,13 @@
 </div>
 
 <div class="app-container">
-  <div id="offlineBanner" role="status" aria-live="polite">📡 Sin conexión a internet — mostrando datos guardados</div>
+  <div id="offlineBanner" role="status" aria-live="polite">Sin conexión a internet — mostrando datos guardados</div>
   <div id="updateBanner" role="status" aria-live="polite">
-    <span>🎉 Hay una versión nueva de HOBBI disponible</span>
+    <span>Hay una versión nueva de HOBBI disponible</span>
     <button type="button" id="updateBannerBtn" onclick="aplicarActualizacionApk()">Actualizar</button>
   </div>
   <header>
-    <h1>HOBBI</h1>
-    <p id="appTagline" style="text-align:center; color:var(--ink-muted); font-size:12px; letter-spacing:0.5px; margin-top:-10px; margin-bottom:12px;">Control de Series</p>
+    <h1 id="tituloVista">hobbi</h1>
     <div id="syncBadge" class="sync-badge" role="status" aria-live="polite"></div>
   </header>
 
@@ -660,10 +650,10 @@
     <div id="favsToolbar" style="display:none; flex-direction: column; gap: 10px; margin-bottom: 12px;">
       <div style="display:flex; gap:8px; align-items:center;">
         <div class="fav-search" style="flex:1;">
-          <input type="text" id="filtroFavoritos" placeholder="🔍 Filtrar tus favoritos..." oninput="renderizarFavoritos()">
+          <input type="text" id="filtroFavoritos" placeholder="Filtrar tus favoritos..." oninput="renderizarFavoritos()">
         </div>
         <div class="favs-filtro-wrap">
-          <button type="button" class="favs-filtro-btn" id="favsFiltroBtn" onclick="toggleFavsFiltroPanel()" title="Filtros" aria-label="Filtros" aria-haspopup="true" aria-expanded="false">🔽</button>
+          <button type="button" class="favs-filtro-btn" id="favsFiltroBtn" onclick="toggleFavsFiltroPanel()" title="Filtros" aria-label="Filtros" aria-haspopup="true" aria-expanded="false"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button>
           <div class="favs-filtro-panel" id="favsFiltroPanel" style="display:none;">
             <div class="filter-row">
               <select id="ordenFavoritos" onchange="renderizarFavoritos()">
@@ -707,7 +697,7 @@
 
       <div class="ajustes-seccion">
         <div class="ajustes-seccion-titulo" id="ajustesTituloCuenta">Cuenta</div>
-        <div class="ajustes-cuenta">
+        <div class="ajustes-cuenta con-color">
           <img id="ajustesFoto" src="" alt="">
           <div>
             <div class="ajustes-cuenta-nombre" id="ajustesNombre"></div>
@@ -720,7 +710,7 @@
       <div class="ajustes-seccion">
         <div class="ajustes-seccion-titulo" id="ajustesTituloIdioma">Idioma</div>
         <button class="ajustes-btn" onclick="toggleMenuIdioma()" id="ajustesIdiomaBtn">
-          <span id="ajustesIdiomaActual">🌐 Español</span>
+          <span id="ajustesIdiomaActual">Español</span>
           <span id="ajustesIdiomaFlecha">▾</span>
         </button>
         <div id="menuIdioma" class="ajustes-idioma-menu" style="display:none;">
@@ -736,7 +726,7 @@
       <div class="ajustes-seccion">
         <div class="ajustes-seccion-titulo" id="ajustesTituloNotif">Notificaciones</div>
         <button class="ajustes-btn" onclick="pedirPermisoNotificaciones()" id="ajustesNotifBtn">
-          <span id="ajustesNotifEstado">🔔 Activar avisos de estrenos</span>
+          <span id="ajustesNotifEstado">Activar avisos de estrenos</span>
         </button>
       </div>
 
@@ -744,9 +734,9 @@
         <div class="ajustes-seccion-titulo" id="ajustesTituloTema">Apariencia</div>
         <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
           <label for="temaSelect" style="font-size:13px; color:var(--ink-muted);" id="ajustesTemaLabel">Tema</label>
-          <select id="temaSelect" onchange="cambiarTema(this.value)" style="padding:8px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--ink); font-size:13px;">
-            <option value="oscuro">Oscuro</option>
+          <select id="temaSelect" onchange="cambiarTema(this.value)" style="padding:13px 16px; border-radius:22px; border:none; background:var(--surface); color:var(--ink); font-size:16px; font-weight:800; min-width:0;">
             <option value="claro">Claro</option>
+            <option value="oscuro">Oscuro</option>
             <option value="auto">Automático (como el celu)</option>
           </select>
         </div>
@@ -754,34 +744,34 @@
 
       <div class="ajustes-seccion">
         <div class="ajustes-seccion-titulo" id="ajustesTituloBackup">Copia de seguridad</div>
-        <button class="ajustes-btn" onclick="exportarCopia()" id="exportarCopiaBtn" style="margin-bottom:8px;">📤 Exportar mis series</button>
-        <button class="ajustes-btn" onclick="importarCopia()" id="importarCopiaBtn">📥 Importar copia</button>
+        <button class="ajustes-btn" onclick="exportarCopia()" id="exportarCopiaBtn" style="margin-bottom:8px;">Exportar mis series</button>
+        <button class="ajustes-btn" onclick="importarCopia()" id="importarCopiaBtn">Importar copia</button>
       </div>
 
       <div class="ajustes-seccion">
         <button class="ajustes-btn" onclick="abrirAyuda()" id="ajustesAyudaBtn">
-          <span id="ajustesAyudaTexto">🧭 Cómo usar Hobbi</span>
+          <span id="ajustesAyudaTexto">Cómo usar Hobbi</span>
           <span>→</span>
         </button>
       </div>
 
       <div class="ajustes-seccion">
         <button class="ajustes-btn" onclick="abrirFAQ()" id="ajustesFAQBtn">
-          <span id="ajustesFAQTexto">❓ Preguntas y respuestas</span>
+          <span id="ajustesFAQTexto">Preguntas y respuestas</span>
           <span>→</span>
         </button>
       </div>
 
       <div class="ajustes-seccion">
         <button class="ajustes-btn" onclick="abrirCreditos()" id="ajustesAcercaDeBtn">
-          <span id="ajustesAcercaDeTexto">ℹ️ Acerca de</span>
+          <span id="ajustesAcercaDeTexto">Acerca de</span>
           <span>→</span>
         </button>
       </div>
 
       <div class="ajustes-seccion">
         <button class="ajustes-btn" onclick="abrirTerminos()" id="ajustesTerminosBtn">
-          <span id="ajustesTerminosTexto">📄 Términos y condiciones</span>
+          <span id="ajustesTerminosTexto">Términos y condiciones</span>
           <span>→</span>
         </button>
       </div>
@@ -851,16 +841,16 @@
 <nav class="bottom-nav" role="tablist" aria-label="Navegación principal">
   <div class="bottom-nav-inner">
     <button class="bottom-nav-btn active" id="tabSearch" onclick="vibrarTap(); cambiarVista('inicio')" role="tab" aria-selected="true">
-      <span class="bottom-nav-icon">🏠</span><span id="tSearch">Inicio</span>
+      <span class="bottom-nav-icon"><svg class="icono rellena" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><span class="solo-lector" id="tSearch">Inicio</span>
     </button>
     <button class="bottom-nav-btn" id="tabFavs" onclick="vibrarTap(); cambiarVista('favoritos')" role="tab" aria-selected="false">
-      <span class="bottom-nav-icon">❤️<span class="tab-badge" id="tabFavsBadge" hidden></span></span><span id="tFavs">Favoritos</span>
+      <span class="bottom-nav-icon"><svg class="icono rellena" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/></svg><span class="tab-badge" id="tabFavsBadge" hidden></span></span><span class="solo-lector" id="tFavs">Favoritos</span>
     </button>
     <button class="bottom-nav-btn" id="tabCalendar" onclick="vibrarTap(); cambiarVista('calendario')" role="tab" aria-selected="false">
-      <span class="bottom-nav-icon">📅</span><span id="tCalendar">Calendario</span>
+      <span class="bottom-nav-icon"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2v5M16 2v5"/></svg></span><span class="solo-lector" id="tCalendar">Calendario</span>
     </button>
     <button class="bottom-nav-btn" id="tabAjustes" onclick="vibrarTap(); abrirAjustes()" role="tab" aria-selected="false">
-      <span class="bottom-nav-icon">⚙️</span><span id="tAjustes">Ajustes</span>
+      <span class="bottom-nav-icon"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></span><span class="solo-lector" id="tAjustes">Ajustes</span>
     </button>
   </div>
 </nav>
@@ -881,14 +871,14 @@
       buscar: 'Buscar', inicio: 'Inicio', favoritos: 'Favoritos', calendario: 'Calendario',
       volver: '← Volver',
       searchPlaceholder: 'Buscar serie online...',
-      filtroFavPlaceholder: '🔍 Filtrar tus favoritos...',
+      filtroFavPlaceholder: 'Filtrar tus favoritos...',
       ordenRecientes: 'Recién agregadas', ordenAlfabetico: 'Alfabético',
       estadoTodas: 'Todas', estadoEnEmisionOpt: 'En emisión', estadoFinalizadas: 'Finalizadas',
       ocultarCompletas: 'Ocultar las que ya vi completas',
-      finalizadasVistasTitulo: '✅ Finalizadas y vistas',
+      finalizadasVistasTitulo: 'Finalizadas y vistas',
       noFavoritos: 'Todavía no seguís ninguna serie.',
       noFavoritosPista: 'Tocá el corazón de las que mires para agregarlas, o buscá otra desde Inicio.',
-      sugeridasTitulo: '🔥 Populares para empezar', sugeridasMas: '🔥 Agregá más',
+      sugeridasTitulo: 'Populares para empezar', sugeridasMas: 'Agregá más',
       sugeridasError: 'No se pudieron cargar las sugerencias.',
       agregarSerieAria: (nombre) => `Agregar ${nombre} a favoritos`,
       agregasteAFavoritos: (nombre) => `Agregaste "${nombre}" a favoritos`,
@@ -896,7 +886,7 @@
       buscando: 'Buscando...',
       noEncontraron: 'No se encontraron series.',
       pistaTituloOriginal: 'TVMaze guarda los títulos en su idioma original: probá con el nombre en inglés.',
-      ajustesTituloBackup: 'Copia de seguridad', exportarCopia: '📤 Exportar mis series', importarCopia: '📥 Importar copia',
+      ajustesTituloBackup: 'Copia de seguridad', exportarCopia: 'Exportar mis series', importarCopia: 'Importar copia',
       copiaExportada: 'Copia lista', copiaInvalida: 'Ese archivo no es una copia válida de Hobbi.', copiaGrande: 'El archivo es demasiado grande.',
       copiaImportada: (n, v) => `Copia importada: ${n} series nuevas y ${v} episodios vistos.`,
       tabFavsConNuevos: (n) => `${n} con episodios nuevos`, deshacer: 'Deshacer', borrarBusqueda: 'Borrar búsqueda', buscarSerieAria: 'Buscar serie',
@@ -908,8 +898,8 @@
       cargandoEpisodios: 'Cargando episodios...',
       temporadas: 'Temporadas',
       marcarToda: '✓ Toda',
-      activarAvisos: '🔔 Activar avisos de estrenos',
-      avisosActivados: '🔔 Avisos de estrenos activados',
+      activarAvisos: 'Activar avisos de estrenos',
+      avisosActivados: 'Avisos de estrenos activados',
       verMas: 'Ver más →',
       estrenanPronto: 'Estrenan pronto', nuevas: 'Nuevas', populares: 'Populares',
       estrenosMes: 'Estrenos este mes', vuelvenMes: 'Vuelven este mes', nuevosEpisodios: 'Nuevos episodios esta semana',
@@ -919,46 +909,45 @@
       proximosNetflix: 'Próximos en Netflix', proximosPrimeVideo: 'Próximos en Prime Video',
       proximosHboMax: 'Próximos en HBO Max', proximosAppleTv: 'Próximos en Apple TV+', proximosDisney: 'Próximos en Disney+',
       proximosHulu: 'Próximos en Hulu', proximosParamount: 'Próximos en Paramount+',
-      upcoming: 'Upcoming', proximasTemporadas: '🎬 Próximas temporadas', enEmisionHoy: 'En emisión hoy',
+      upcoming: 'Próximos episodios', proximasTemporadas: 'Próximas temporadas', enEmisionHoy: 'En emisión hoy',
       sinVer: 'Episodios sin ver', marcarVisto: 'Marcar como visto',
       errorMarcarVisto: 'No se pudo marcar el episodio. Probá de nuevo.',
       yaVioTodo: (nombre) => `Ya viste todos los episodios de ${nombre}`,
       episodioMarcadoVisto: (nombre) => `Episodio de ${nombre} marcado como visto`,
       episodiosSinVer: (n) => `${n} episodios sin ver`,
       cancelar: 'Cancelar', eliminar: 'Eliminar',
-      traducirBtn: '🌐 Traducir', verOriginalBtn: '↩ Ver original',
-      buscarSerieEmpezar: 'Escribí el nombre arriba y tocá el ❤️ de las que quieras seguir.',
+      traducirBtn: 'Traducir', verOriginalBtn: 'Ver original',
       agregaFavoritos: 'Agregá series en emisión a favoritos para ver su calendario.',
-      sinConexionBanner: '📡 Sin conexión a internet — mostrando datos guardados',
-      actualizacionDisponible: '🎉 Hay una versión nueva de HOBBI disponible',
+      sinConexionBanner: 'Sin conexión a internet — mostrando datos guardados',
+      actualizacionDisponible: 'Hay una versión nueva de HOBBI disponible',
       actualizarBoton: 'Actualizar',
-      conexionRecuperada: 'Conexión recuperada ✅',
+      conexionRecuperada: 'Conexión recuperada',
       teQuedasteSinConexion: 'Te quedaste sin conexión',
       sacasteDeFavoritos: (nombre) => `Sacaste "${nombre}" de favoritos`,
-      calendarioActualizado: 'Calendario actualizado ✅',
+      calendarioActualizado: 'Calendario actualizado',
 
       // Estados de serie (cards de Favoritos/Buscar)
-      estadoEnEmisionCard: '● En emisión', estadoEnPausaCard: '⏸ En pausa',
-      estadoRenovadaCard: '🎬 Renovada', estadoFinalizadaCard: '✔ Finalizada',
-      estadoEsperandoCard: '🔜 Esperando renovación',
-      estadoProximoEstrenoCard: '📅 Próximo estreno',
+      estadoEnEmisionCard: '● En emisión', estadoEnPausaCard: 'En pausa',
+      estadoRenovadaCard: 'Renovada', estadoFinalizadaCard: 'Finalizada',
+      estadoEsperandoCard: 'Esperando renovación',
+      estadoProximoEstrenoCard: 'Próximo estreno',
 
       // Badges de estado en el detalle (con fechas interpoladas)
       estrenoTemporada: (n) => `Estreno de Temporada ${n}`,
-      badgeEnEmision: (etiqueta, fecha, hora) => `📡 En emisión — Próximo: ${etiqueta} — ${fecha}${hora ? ' a las ' + hora : ''}`,
-      badgeRenovadaConFecha: (n, fecha) => `🎬 Renovada — Vuelve con la Temporada ${n} el ${fecha}`,
-      badgeRenovadaSinFecha: (n) => `🎬 Renovada — Temporada ${n} confirmada, fecha por anunciar`,
-      badgeEnPausa: (n) => `⏸ En pausa — todavía quedan capítulos de la Temporada ${n} sin fecha confirmada`,
-      badgeEsperandoRenovacion: '🔜 Esperando renovación — todavía no confirmaron una temporada nueva',
-      badgeFinalizada: '✔ Finalizada',
+      badgeEnEmision: (etiqueta, fecha, hora) => `En emisión — Próximo: ${etiqueta} — ${fecha}${hora ? ' a las ' + hora : ''}`,
+      badgeRenovadaConFecha: (n, fecha) => `Renovada — Vuelve con la Temporada ${n} el ${fecha}`,
+      badgeRenovadaSinFecha: (n) => `Renovada — Temporada ${n} confirmada, fecha por anunciar`,
+      badgeEnPausa: (n) => `En pausa — todavía quedan capítulos de la Temporada ${n} sin fecha confirmada`,
+      badgeEsperandoRenovacion: 'Esperando renovación — todavía no confirmaron una temporada nueva',
+      badgeFinalizada: 'Finalizada',
 
       // Próximas temporadas / temporada confirmada
-      temporadaLabel: (n) => `📺 Temporada ${n}`,
-      capitulosPrevistos: (n) => `🔢 Capítulos: ${n}`,
-      capitulosRegistrados: (n) => `🔢 Capítulos registrados: ${n}`,
-      capitulosPorConfirmar: '🔢 Capítulos: por confirmar',
-      seEstrena: (fecha) => `📅 Se estrena: ${fecha}`,
-      temporadaConfirmadaTitulo: (n) => `🎬 Temporada ${n} confirmada`,
+      temporadaLabel: (n) => `Temporada ${n}`,
+      capitulosPrevistos: (n) => `Capítulos: ${n}`,
+      capitulosRegistrados: (n) => `Capítulos registrados: ${n}`,
+      capitulosPorConfirmar: 'Capítulos: por confirmar',
+      seEstrena: (fecha) => `Se estrena: ${fecha}`,
+      temporadaConfirmadaTitulo: (n) => `Temporada ${n} confirmada`,
       cantidadPorConfirmar: 'cantidad de capítulos por confirmar',
       capitulosCantidad: (n) => `${n} capítulos`,
 
@@ -977,8 +966,8 @@
       notifNoSoportado: 'Este navegador no soporta notificaciones',
       notifBloqueadas: 'Las bloqueaste antes: activalas desde el ícono del candado del navegador',
       notifListo: '¡Listo! Te vamos a avisar de los próximos estrenos',
-      notifBtnNoSoportado: '🔕 Tu navegador no soporta notificaciones',
-      notifBtnBloqueado: '🔕 Notificaciones bloqueadas (activalas en el navegador)',
+      notifBtnNoSoportado: 'Tu navegador no soporta notificaciones',
+      notifBtnBloqueado: 'Notificaciones bloqueadas (activalas en el navegador)',
       errorBuscador: 'Error al conectar con el buscador.',
       sinConexionBuscador: 'Sin conexión a internet. Probá de nuevo cuando tengas señal.',
       errorEpisodios: 'Error al obtener episodios. Probá de nuevo.',
@@ -987,18 +976,18 @@
       noSePudoCargarCatalogo: 'No se pudo cargar el catálogo ahora. Probá buscando algo puntual.',
       noSePudoTraducir: 'No se pudo traducir la sinopsis ahora',
       errorGuardarDatos: 'No se pudieron guardar los cambios en este dispositivo (¿sin espacio?). Probá liberar espacio o borrar series viejas.',
-      favoritosActualizados: 'Favoritos actualizados ✅',
+      favoritosActualizados: 'Favoritos actualizados',
       agregarAFavoritos: 'Agregar a favoritos', quitarDeFavoritos: 'Quitar de favoritos',
       cerrarModal: 'Cerrar', cambiarIdiomaAria: 'Cambiar idioma',
-      sesionIniciada: '✅ Sesión iniciada, favoritos sincronizados', errorLoginGoogle: 'No se pudo iniciar sesión con Google',
+      sesionIniciada: 'Sesión iniciada, favoritos sincronizados', errorLoginGoogle: 'No se pudo iniciar sesión con Google',
       cerrarSesionTitulo: '¿Cerrar sesión?', cerrarSesionMsg: 'Vas a tener que volver a iniciar sesión para ver tus favoritos de nuevo.', cerrarSesionBoton: 'Cerrar sesión',
       eliminarCuentaBoton: 'Eliminar cuenta', eliminarCuentaTitulo: '¿Eliminar cuenta?', eliminarCuentaMsg: 'Se van a borrar tu cuenta y todos tus datos (favoritos, vistos) de forma permanente. Esta acción no se puede deshacer.',
-      eliminarCuentaOk: '✅ Cuenta eliminada', errorEliminarCuenta: 'No se pudo eliminar la cuenta. Probá de nuevo.',
+      eliminarCuentaOk: 'Cuenta eliminada', errorEliminarCuenta: 'No se pudo eliminar la cuenta. Probá de nuevo.',
       ajustesTitle: 'Ajustes', ajustesAria: 'Ajustes', ajustesTituloCuenta: 'Cuenta', ajustesTituloIdioma: 'Idioma',
       ajustesTituloNotif: 'Notificaciones',
       ajustesCambiarAIngles: 'Cambiar a English →', ajustesCambiarAEspanol: 'Cambiar a Español →',
-      ajustesAcercaDe: 'ℹ️ Acerca de',
-      sincronizado: '☁️ Sincronizado', errorSync: '⚠️ No se pudo sincronizar',
+      ajustesAcercaDe: 'Acerca de',
+      sincronizado: 'Sincronizado', errorSync: 'No se pudo sincronizar',
       onboardingTagline: 'Todas tus series, en un solo lugar.',
       onboardingDivider: 'o con tu mail', onboardingEmailPlaceholder: 'Email', onboardingPasswordPlaceholder: 'Contraseña',
       onboardingIniciarSesion: 'Iniciar sesión', onboardingRegistrarme: 'Registrarme',
@@ -1008,7 +997,7 @@
 
       // Cuenta regresiva del calendario (Upcoming)
       hora: 'Hora', horas: 'Horas', dia: 'Día', dias: 'Días',
-      aLasHora: (fecha, hora) => `⏰ ${fecha} a las ${hora}`,
+      aLasHora: (fecha, hora) => `${fecha} a las ${hora}`,
 
       // Días de la semana (emisión semanal)
       dias_semana: { Monday: 'Lunes', Tuesday: 'Martes', Wednesday: 'Miércoles', Thursday: 'Jueves', Friday: 'Viernes', Saturday: 'Sábado', Sunday: 'Domingo' },
@@ -1017,19 +1006,19 @@
       actualizando: 'Actualizando...', buscandoEstrenos: 'Buscando próximos estrenos...',
       noHayProximos: 'No hay próximos episodios ni temporadas confirmadas para tus series favoritas.',
       sinConexionDatosGuardados: 'Sin conexión: mostrando datos guardados',
-      tagline: 'Control de Series',
+      misSeries: 'Mis series', siguiendo: 'Siguiendo', seguir: 'Seguir', nuevoBadge: 'Nuevo',
       actores: 'Actores', seriesDe: (nombre) => `Series con ${nombre}`,
       actoresPrincipales: 'Actores principales',
       relacionado: 'Relacionado',
       recomendado: 'Recomendado',
       sinSeriesActor: 'No encontramos series con este actor en TVMaze.',
-      proximoEpisodioLabel: (fecha) => `📅 Próximo episodio: ${fecha}`,
+      proximoEpisodioLabel: (fecha) => `Próximo episodio: ${fecha}`,
       creditosTitle: 'Acerca de',
       creditosApp: 'Hobbi: Control de Series te ayuda a seguir tus series favoritas. Es gratuita, y no reproduce ni transmite episodios — es solo para organizar qué viste, qué te falta y cuándo estrenan.',
       creditosData: 'Datos: Esta app utiliza la API pública de TVmaze, bajo licencia CC BY-SA.',
       creditosAttribution: 'Atribución: Todos los datos de series, episodios y pósters provienen de TVmaze. Gracias a TVmaze y su comunidad por mantener esta base de datos.',
       creditosNote: 'Nota: Hobbi es una app no oficial hecha por un fan, en constante mejora. TVmaze es propiedad de su comunidad y desarrolladores. Para el detalle de qué datos guardamos, mirá Términos y condiciones en Ajustes.',
-      ajustesFAQTexto: '❓ Preguntas y respuestas', faqTitle: 'Preguntas y respuestas',
+      ajustesFAQTexto: 'Preguntas y respuestas', faqTitle: 'Preguntas y respuestas',
       faqLista: [
         { p: '¿Hobbi es gratis?', r: 'Sí, por ahora Hobbi es completamente gratis. Si en algún momento se agrega algo pago, se va a avisar claramente antes de cobrar nada.' },
         { p: '¿Hobbi me deja ver series o episodios?', r: 'No. Hobbi no reproduce ni transmite nada — es una libreta para organizar qué series seguís, qué episodios ya viste y cuándo estrenan los próximos. Para ver el contenido necesitás tu plataforma de streaming habitual.' },
@@ -1038,27 +1027,27 @@
         { p: '¿Cómo borro mi cuenta?', r: 'Desde Ajustes → Eliminar cuenta. Se borran tu cuenta y tus datos (favoritos, episodios vistos) de forma permanente — no se puede deshacer.' },
         { p: '¿De dónde salen los datos de las series?', r: 'De TVmaze, una base de datos pública y colaborativa. Si un dato está mal o falta un póster, es porque así está cargado ahí — no es algo que Hobbi pueda corregir directamente.' }
       ],
-      ajustesAyudaTexto: '🧭 Cómo usar Hobbi',
+      ajustesAyudaTexto: 'Cómo usar Hobbi',
       ayudaTitle: 'Cómo usar Hobbi',
       ayudaIntro: 'Una guía rápida de cada parte de la app.',
       ayudaSecciones: [
-        { titulo: '🏠 Inicio', texto: 'La pantalla principal. Buscá una serie arriba, y debajo vas a encontrar rieles con recomendaciones: estrenos del mes, series que vuelven, lo más popular. Tocá el ❤️ de cualquiera para empezar a seguirla.' },
-        { titulo: '❤️ Favoritos', texto: 'Tu lista de series. Entrá a cada una para ver sus temporadas y marcar qué episodios ya viste — así sabés siempre por dónde ibas.' },
-        { titulo: '📅 Calendario', texto: 'Las fechas de estreno de los próximos episodios de tus favoritas, agrupadas por día. También te muestra ahí mismo las próximas temporadas nuevas que se vienen y los episodios que ya salieron pero todavía no marcaste como vistos.' },
-        { titulo: '⚙️ Ajustes', texto: 'Tu cuenta, cambio de idioma, notificaciones, y accesos a esta ayuda, las preguntas frecuentes y los términos.' },
-        { titulo: '☁️ Sincronización', texto: 'Todo lo que marcás se guarda en tu cuenta automáticamente. Si iniciás sesión con la misma cuenta en otro dispositivo, vas a ver los mismos favoritos y episodios vistos.' }
+        { titulo: 'Inicio', texto: 'La pantalla principal. Buscá una serie arriba, y debajo vas a encontrar rieles con recomendaciones: estrenos del mes, series que vuelven, lo más popular. Tocá el corazón de cualquiera para empezar a seguirla.' },
+        { titulo: 'Favoritos', texto: 'Tu lista de series. Entrá a cada una para ver sus temporadas y marcar qué episodios ya viste — así sabés siempre por dónde ibas.' },
+        { titulo: 'Calendario', texto: 'Las fechas de estreno de los próximos episodios de tus favoritas, agrupadas por día. También te muestra ahí mismo las próximas temporadas nuevas que se vienen y los episodios que ya salieron pero todavía no marcaste como vistos.' },
+        { titulo: 'Ajustes', texto: 'Tu cuenta, cambio de idioma, notificaciones, y accesos a esta ayuda, las preguntas frecuentes y los términos.' },
+        { titulo: 'Sincronización', texto: 'Todo lo que marcás se guarda en tu cuenta automáticamente. Si iniciás sesión con la misma cuenta en otro dispositivo, vas a ver los mismos favoritos y episodios vistos.' }
       ],
       tourSaltar: 'Saltar',
       tourSiguiente: 'Siguiente →',
       tourListo: 'Listo',
       tourPasos: [
-        { selector: '#searchInput', titulo: '🔍 Buscá series', texto: 'Escribí el nombre de una serie acá y tocá el ❤️ de las que quieras empezar a seguir.' },
-        { selector: '#tabSearch', titulo: '🏠 Inicio', texto: 'Acá vas a ver recomendaciones: estrenos, series que vuelven este mes, lo más popular.' },
-        { selector: '#tabFavs', titulo: '❤️ Favoritos', texto: 'Todas las series que seguís, con sus episodios para marcar como vistos.' },
-        { selector: '#tabCalendar', titulo: '📅 Calendario', texto: 'Fechas de estreno de tus próximos episodios, más las nuevas temporadas que se vienen y lo que te quedó sin ver.' },
-        { selector: '#tabAjustes', titulo: '⚙️ Ajustes', texto: 'Tu cuenta, idioma, notificaciones, y esta misma ayuda por si la necesitás de nuevo.' }
+        { selector: '#searchInput', titulo: 'Buscá series', texto: 'Escribí el nombre de una serie acá y tocá el corazón de las que quieras empezar a seguir.' },
+        { selector: '#tabSearch', titulo: 'Inicio', texto: 'Acá vas a ver recomendaciones: estrenos, series que vuelven este mes, lo más popular.' },
+        { selector: '#tabFavs', titulo: 'Favoritos', texto: 'Todas las series que seguís, con sus episodios para marcar como vistos.' },
+        { selector: '#tabCalendar', titulo: 'Calendario', texto: 'Fechas de estreno de tus próximos episodios, más las nuevas temporadas que se vienen y lo que te quedó sin ver.' },
+        { selector: '#tabAjustes', titulo: 'Ajustes', texto: 'Tu cuenta, idioma, notificaciones, y esta misma ayuda por si la necesitás de nuevo.' }
       ],
-      ajustesTerminosTexto: '📄 Términos y condiciones',
+      ajustesTerminosTexto: 'Términos y condiciones',
       terminosTitle: 'Términos y condiciones',
       terminosIntro: 'Al usar Hobbi: Control de Series aceptás estos términos. Hobbi es una app gratuita, hecha de forma independiente por un desarrollador, sin fines de lucro por el momento.',
       terminosDatos: 'Datos que guardamos: si creás una cuenta (con Google o email), guardamos tu usuario de acceso, tu lista de series favoritas y los episodios que marcaste como vistos. No guardamos ningún otro dato personal, y no vendemos ni compartimos esta información con terceros.',
@@ -1072,14 +1061,14 @@
       buscar: 'Search', inicio: 'Home', favoritos: 'Favorites', calendario: 'Calendar',
       volver: '← Back',
       searchPlaceholder: 'Search for a show online...',
-      filtroFavPlaceholder: '🔍 Filter your favorites...',
+      filtroFavPlaceholder: 'Filter your favorites...',
       ordenRecientes: 'Recently added', ordenAlfabetico: 'Alphabetical',
       estadoTodas: 'All', estadoEnEmisionOpt: 'On air', estadoFinalizadas: 'Ended',
       ocultarCompletas: 'Hide the ones I already watched fully',
-      finalizadasVistasTitulo: '✅ Finished & watched',
+      finalizadasVistasTitulo: 'Finished & watched',
       noFavoritos: "You aren't following any shows yet.",
       noFavoritosPista: 'Tap the heart on the ones you watch to add them, or search for another one from Home.',
-      sugeridasTitulo: '🔥 Popular picks to start', sugeridasMas: '🔥 Add more',
+      sugeridasTitulo: 'Popular picks to start', sugeridasMas: 'Add more',
       sugeridasError: "Couldn't load suggestions.",
       agregarSerieAria: (nombre) => `Add ${nombre} to favorites`,
       agregasteAFavoritos: (nombre) => `Added "${nombre}" to favorites`,
@@ -1087,7 +1076,7 @@
       buscando: 'Searching...',
       noEncontraron: 'No shows found.',
       pistaTituloOriginal: 'TVMaze lists titles in their original language: try the English name.',
-      ajustesTituloBackup: 'Backup', exportarCopia: '📤 Export my shows', importarCopia: '📥 Import backup',
+      ajustesTituloBackup: 'Backup', exportarCopia: 'Export my shows', importarCopia: 'Import backup',
       copiaExportada: 'Backup ready', copiaInvalida: 'That file is not a valid Hobbi backup.', copiaGrande: 'The file is too large.',
       copiaImportada: (n, v) => `Backup imported: ${n} new shows and ${v} watched episodes.`,
       tabFavsConNuevos: (n) => `${n} with new episodes`, deshacer: 'Undo', borrarBusqueda: 'Clear search', buscarSerieAria: 'Search shows',
@@ -1099,8 +1088,8 @@
       cargandoEpisodios: 'Loading episodes...',
       temporadas: 'Seasons',
       marcarToda: '✓ All',
-      activarAvisos: '🔔 Turn on premiere alerts',
-      avisosActivados: '🔔 Premiere alerts on',
+      activarAvisos: 'Turn on premiere alerts',
+      avisosActivados: 'Premiere alerts on',
       verMas: 'See more →',
       estrenanPronto: 'Coming soon', nuevas: 'New', populares: 'Popular',
       estrenosMes: 'Premiering this month', vuelvenMes: 'Returning this month', nuevosEpisodios: 'New episodes this week',
@@ -1110,43 +1099,42 @@
       proximosNetflix: 'Upcoming on Netflix', proximosPrimeVideo: 'Upcoming on Prime Video',
       proximosHboMax: 'Upcoming on HBO Max', proximosAppleTv: 'Upcoming on Apple TV+', proximosDisney: 'Upcoming on Disney+',
       proximosHulu: 'Upcoming on Hulu', proximosParamount: 'Upcoming on Paramount+',
-      upcoming: 'Upcoming', proximasTemporadas: '🎬 Upcoming seasons', enEmisionHoy: 'Airing today',
+      upcoming: 'Upcoming', proximasTemporadas: 'Upcoming seasons', enEmisionHoy: 'Airing today',
       sinVer: 'Unwatched episodes', marcarVisto: 'Mark as watched',
       errorMarcarVisto: 'Couldn\'t mark the episode. Try again.',
       yaVioTodo: (nombre) => `You've already watched every episode of ${nombre}`,
       episodioMarcadoVisto: (nombre) => `Marked an episode of ${nombre} as watched`,
       episodiosSinVer: (n) => `${n} unwatched episodes`,
       cancelar: 'Cancel', eliminar: 'Delete',
-      traducirBtn: '🌐 Translate', verOriginalBtn: '↩ Show original',
-      buscarSerieEmpezar: 'Type a name above and tap ❤️ on the ones you want to follow.',
+      traducirBtn: 'Translate', verOriginalBtn: 'Show original',
       agregaFavoritos: 'Add running shows to your favorites to see their calendar here.',
-      sinConexionBanner: '📡 No internet connection — showing saved data',
-      actualizacionDisponible: '🎉 A new version of HOBBI is available',
+      sinConexionBanner: 'No internet connection — showing saved data',
+      actualizacionDisponible: 'A new version of HOBBI is available',
       actualizarBoton: 'Update',
-      conexionRecuperada: 'Connection restored ✅',
+      conexionRecuperada: 'Connection restored',
       teQuedasteSinConexion: 'You lost your connection',
       sacasteDeFavoritos: (nombre) => `Removed "${nombre}" from favorites`,
-      calendarioActualizado: 'Calendar updated ✅',
+      calendarioActualizado: 'Calendar updated',
 
-      estadoEnEmisionCard: '● On air', estadoEnPausaCard: '⏸ On hiatus',
-      estadoRenovadaCard: '🎬 Renewed', estadoFinalizadaCard: '✔ Ended',
-      estadoEsperandoCard: '🔜 Awaiting renewal',
-      estadoProximoEstrenoCard: '📅 Premiering soon',
+      estadoEnEmisionCard: '● On air', estadoEnPausaCard: 'On hiatus',
+      estadoRenovadaCard: 'Renewed', estadoFinalizadaCard: 'Ended',
+      estadoEsperandoCard: 'Awaiting renewal',
+      estadoProximoEstrenoCard: 'Premiering soon',
 
       estrenoTemporada: (n) => `Season ${n} Premiere`,
-      badgeEnEmision: (etiqueta, fecha, hora) => `📡 On air — Next: ${etiqueta} — ${fecha}${hora ? ' at ' + hora : ''}`,
-      badgeRenovadaConFecha: (n, fecha) => `🎬 Renewed — Season ${n} returns on ${fecha}`,
-      badgeRenovadaSinFecha: (n) => `🎬 Renewed — Season ${n} confirmed, date TBA`,
-      badgeEnPausa: (n) => `⏸ On hiatus — Season ${n} still has episodes without a confirmed date`,
-      badgeEsperandoRenovacion: '🔜 Awaiting renewal — no new season confirmed yet',
-      badgeFinalizada: '✔ Ended',
+      badgeEnEmision: (etiqueta, fecha, hora) => `On air — Next: ${etiqueta} — ${fecha}${hora ? ' at ' + hora : ''}`,
+      badgeRenovadaConFecha: (n, fecha) => `Renewed — Season ${n} returns on ${fecha}`,
+      badgeRenovadaSinFecha: (n) => `Renewed — Season ${n} confirmed, date TBA`,
+      badgeEnPausa: (n) => `On hiatus — Season ${n} still has episodes without a confirmed date`,
+      badgeEsperandoRenovacion: 'Awaiting renewal — no new season confirmed yet',
+      badgeFinalizada: 'Ended',
 
-      temporadaLabel: (n) => `📺 Season ${n}`,
-      capitulosPrevistos: (n) => `🔢 Episodes: ${n}`,
-      capitulosRegistrados: (n) => `🔢 Episodes listed: ${n}`,
-      capitulosPorConfirmar: '🔢 Episodes: TBA',
-      seEstrena: (fecha) => `📅 Premieres: ${fecha}`,
-      temporadaConfirmadaTitulo: (n) => `🎬 Season ${n} confirmed`,
+      temporadaLabel: (n) => `Season ${n}`,
+      capitulosPrevistos: (n) => `Episodes: ${n}`,
+      capitulosRegistrados: (n) => `Episodes listed: ${n}`,
+      capitulosPorConfirmar: 'Episodes: TBA',
+      seEstrena: (fecha) => `Premieres: ${fecha}`,
+      temporadaConfirmadaTitulo: (n) => `Season ${n} confirmed`,
       cantidadPorConfirmar: 'episode count TBA',
       capitulosCantidad: (n) => `${n} episodes`,
 
@@ -1162,8 +1150,8 @@
       notifNoSoportado: "This browser doesn't support notifications",
       notifBloqueadas: 'You blocked these before: enable them from the lock icon in your browser',
       notifListo: "All set! We'll let you know about upcoming premieres",
-      notifBtnNoSoportado: "🔕 This browser doesn't support notifications",
-      notifBtnBloqueado: '🔕 Notifications blocked (enable them in your browser)',
+      notifBtnNoSoportado: "This browser doesn't support notifications",
+      notifBtnBloqueado: 'Notifications blocked (enable them in your browser)',
       errorBuscador: 'Error connecting to the search service.',
       sinConexionBuscador: 'No internet connection. Try again once you have signal.',
       errorEpisodios: 'Error loading episodes. Try again.',
@@ -1172,18 +1160,18 @@
       noSePudoCargarCatalogo: "Couldn't load the catalog right now. Try searching for something specific.",
       noSePudoTraducir: "Couldn't translate the synopsis right now",
       errorGuardarDatos: "Couldn't save your changes on this device (out of space?). Try freeing up space or removing old shows.",
-      favoritosActualizados: 'Favorites updated ✅',
+      favoritosActualizados: 'Favorites updated',
       agregarAFavoritos: 'Add to favorites', quitarDeFavoritos: 'Remove from favorites',
       cerrarModal: 'Close', cambiarIdiomaAria: 'Switch language',
-      sesionIniciada: '✅ Signed in, favorites synced', errorLoginGoogle: "Couldn't sign in with Google",
+      sesionIniciada: 'Signed in, favorites synced', errorLoginGoogle: "Couldn't sign in with Google",
       cerrarSesionTitulo: 'Sign out?', cerrarSesionMsg: "You'll need to sign in again to see your favorites.", cerrarSesionBoton: 'Sign out',
       eliminarCuentaBoton: 'Delete account', eliminarCuentaTitulo: 'Delete account?', eliminarCuentaMsg: 'Your account and all your data (favorites, watched episodes) will be permanently deleted. This action cannot be undone.',
-      eliminarCuentaOk: '✅ Account deleted', errorEliminarCuenta: "Couldn't delete the account. Please try again.",
+      eliminarCuentaOk: 'Account deleted', errorEliminarCuenta: "Couldn't delete the account. Please try again.",
       ajustesTitle: 'Settings', ajustesAria: 'Settings', ajustesTituloCuenta: 'Account', ajustesTituloIdioma: 'Language',
       ajustesTituloNotif: 'Notifications',
       ajustesCambiarAIngles: 'Switch to English →', ajustesCambiarAEspanol: 'Switch to Español →',
-      ajustesAcercaDe: 'ℹ️ About',
-      sincronizado: '☁️ Synced', errorSync: "⚠️ Couldn't sync",
+      ajustesAcercaDe: 'About',
+      sincronizado: 'Synced', errorSync: "Couldn't sync",
       onboardingTagline: 'Every show you watch, in one place.',
       onboardingDivider: 'or with your email', onboardingEmailPlaceholder: 'Email', onboardingPasswordPlaceholder: 'Password',
       onboardingIniciarSesion: 'Sign in', onboardingRegistrarme: 'Sign up',
@@ -1192,7 +1180,7 @@
       errorRegistroEmail: "Couldn't complete the sign up.",
 
       hora: 'Hour', horas: 'Hours', dia: 'Day', dias: 'Days',
-      aLasHora: (fecha, hora) => `⏰ ${fecha} at ${hora}`,
+      aLasHora: (fecha, hora) => `${fecha} at ${hora}`,
 
       dias_semana: { Monday: 'Monday', Tuesday: 'Tuesday', Wednesday: 'Wednesday', Thursday: 'Thursday', Friday: 'Friday', Saturday: 'Saturday', Sunday: 'Sunday' },
       localeFecha: 'en-US',
@@ -1200,19 +1188,19 @@
       actualizando: 'Updating...', buscandoEstrenos: 'Looking for upcoming premieres...',
       noHayProximos: 'No upcoming episodes or confirmed seasons for your favorite shows.',
       sinConexionDatosGuardados: 'No connection: showing saved data',
-      tagline: 'Series Tracker',
+      misSeries: 'My shows', siguiendo: 'Following', seguir: 'Follow', nuevoBadge: 'New',
       actores: 'Actors', seriesDe: (nombre) => `Shows with ${nombre}`,
       actoresPrincipales: 'Main cast',
       relacionado: 'Related',
       recomendado: 'Recommended',
       sinSeriesActor: "Couldn't find any shows for this actor on TVMaze.",
-      proximoEpisodioLabel: (fecha) => `📅 Next episode: ${fecha}`,
+      proximoEpisodioLabel: (fecha) => `Next episode: ${fecha}`,
       creditosTitle: 'About',
       creditosApp: 'Hobbi: Series Tracker helps you keep track of your favorite shows. It\'s free, and it does not stream or play episodes — it only helps you organize what you\'ve watched, what\'s left, and when new episodes air.',
       creditosData: 'Data: This app uses the public TVmaze API, under CC BY-SA license.',
       creditosAttribution: 'Attribution: All show, episode, and poster data comes from TVmaze. Thanks to TVmaze and its community for maintaining this database.',
       creditosNote: 'Note: Hobbi is an unofficial fan-made app, always improving. TVmaze is owned by its community and developers. For details on what data we store, check Terms & Conditions in Settings.',
-      ajustesFAQTexto: '❓ FAQ', faqTitle: 'Frequently asked questions',
+      ajustesFAQTexto: 'FAQ', faqTitle: 'Frequently asked questions',
       faqLista: [
         { p: 'Is Hobbi free?', r: 'Yes, for now Hobbi is completely free. If a paid feature is ever added, it will be clearly announced before anything is charged.' },
         { p: 'Can I watch shows or episodes in Hobbi?', r: 'No. Hobbi doesn\'t stream or play anything — it\'s a notebook to track which shows you follow, which episodes you\'ve watched, and when new ones air. To actually watch, you\'ll need your usual streaming service.' },
@@ -1221,27 +1209,27 @@
         { p: 'How do I delete my account?', r: 'From Settings → Delete account. Your account and your data (favorites, watched episodes) are permanently deleted — this can\'t be undone.' },
         { p: 'Where does the show data come from?', r: 'From TVmaze, a public, community-run database. If something\'s wrong or a poster is missing, that\'s how it\'s listed there — it\'s not something Hobbi can fix directly.' }
       ],
-      ajustesAyudaTexto: '🧭 How to use Hobbi',
+      ajustesAyudaTexto: 'How to use Hobbi',
       ayudaTitle: 'How to use Hobbi',
       ayudaIntro: 'A quick guide to each part of the app.',
       ayudaSecciones: [
-        { titulo: '🏠 Home', texto: 'The main screen. Search for a show up top, and below you\'ll find rails with recommendations: this month\'s premieres, returning shows, what\'s popular. Tap the ❤️ on any of them to start following it.' },
-        { titulo: '❤️ Favorites', texto: 'Your list of shows. Open any of them to see its seasons and mark which episodes you\'ve already watched — so you always know where you left off.' },
-        { titulo: '📅 Calendar', texto: 'Release dates for upcoming episodes of your favorites, grouped by day. It also shows brand-new seasons coming up and episodes that already aired but you haven\'t marked as watched yet.' },
-        { titulo: '⚙️ Settings', texto: 'Your account, language switch, notifications, and shortcuts to this help, the FAQ, and the terms.' },
-        { titulo: '☁️ Sync', texto: 'Everything you mark is saved to your account automatically. If you sign in with the same account on another device, you\'ll see the same favorites and watched episodes.' }
+        { titulo: 'Home', texto: 'The main screen. Search for a show up top, and below you\'ll find rails with recommendations: this month\'s premieres, returning shows, what\'s popular. Tap the heart on any of them to start following it.' },
+        { titulo: 'Favorites', texto: 'Your list of shows. Open any of them to see its seasons and mark which episodes you\'ve already watched — so you always know where you left off.' },
+        { titulo: 'Calendar', texto: 'Release dates for upcoming episodes of your favorites, grouped by day. It also shows brand-new seasons coming up and episodes that already aired but you haven\'t marked as watched yet.' },
+        { titulo: 'Settings', texto: 'Your account, language switch, notifications, and shortcuts to this help, the FAQ, and the terms.' },
+        { titulo: 'Sync', texto: 'Everything you mark is saved to your account automatically. If you sign in with the same account on another device, you\'ll see the same favorites and watched episodes.' }
       ],
       tourSaltar: 'Skip',
       tourSiguiente: 'Next →',
       tourListo: 'Done',
       tourPasos: [
-        { selector: '#searchInput', titulo: '🔍 Search for shows', texto: 'Type a show\'s name here and tap the ❤️ on any you want to follow.' },
-        { selector: '#tabSearch', titulo: '🏠 Home', texto: 'You\'ll find recommendations here: premieres, shows returning this month, what\'s popular.' },
-        { selector: '#tabFavs', titulo: '❤️ Favorites', texto: 'All the shows you follow, with their episodes to mark as watched.' },
-        { selector: '#tabCalendar', titulo: '📅 Calendar', texto: 'Release dates for upcoming episodes, plus new seasons coming up and anything you missed watching.' },
-        { selector: '#tabAjustes', titulo: '⚙️ Settings', texto: 'Your account, language, notifications, and this same help if you need it again.' }
+        { selector: '#searchInput', titulo: 'Search for shows', texto: 'Type a show\'s name here and tap the heart on any you want to follow.' },
+        { selector: '#tabSearch', titulo: 'Home', texto: 'You\'ll find recommendations here: premieres, shows returning this month, what\'s popular.' },
+        { selector: '#tabFavs', titulo: 'Favorites', texto: 'All the shows you follow, with their episodes to mark as watched.' },
+        { selector: '#tabCalendar', titulo: 'Calendar', texto: 'Release dates for upcoming episodes, plus new seasons coming up and anything you missed watching.' },
+        { selector: '#tabAjustes', titulo: 'Settings', texto: 'Your account, language, notifications, and this same help if you need it again.' }
       ],
-      ajustesTerminosTexto: '📄 Terms & Conditions',
+      ajustesTerminosTexto: 'Terms & Conditions',
       terminosTitle: 'Terms & Conditions',
       terminosIntro: 'By using Hobbi: Series Tracker you agree to these terms. Hobbi is a free app, built independently by a single developer, with no commercial purpose for now.',
       terminosDatos: 'Data we store: if you create an account (with Google or email), we store your login, your list of favorite shows, and the episodes you\'ve marked as watched. We don\'t store any other personal data, and we never sell or share this information with third parties.',
@@ -1252,6 +1240,24 @@
       terminosResponsabilidad: 'No warranty: Hobbi is provided "as is", with no guarantee of continuous availability or error-free operation. We are not liable for data loss, although we do our best to prevent it. These terms are governed by the laws of Argentina.'
     }
   };
+
+  const ICONOS = {
+    corazon: '<path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/>',
+    estrella: '<path d="M12 2.500l2.900 6 6.600.9-4.800 4.600 1.200 6.500L12 17.400l-5.900 3.100 1.200-6.500L2.500 9.400l6.600-.9z"/>',
+    mas: '<path d="M12 5v14M5 12h14"/>',
+    tilde: '<path d="M5 13l5 5 9-11"/>',
+    basura: '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>',
+  };
+  function icono(nombre, lleno = false) {
+    return `<svg class="icono${lleno ? ' lleno' : ''}" viewBox="0 0 24 24" aria-hidden="true">${ICONOS[nombre]}</svg>`;
+  }
+
+  // Título de arriba según la pantalla. En el detalle el encabezado se oculta (ver CSS).
+  function ponerVista(vista) {
+    document.body.dataset.vista = vista;
+    document.getElementById('tituloVista').textContent =
+      vista === 'favoritos' ? t('misSeries') : vista === 'calendario' ? t('calendario') : 'hobbi';
+  }
 
   function t(clave) {
     return (I18N[idioma] && I18N[idioma][clave]) || I18N.es[clave] || clave;
@@ -1275,13 +1281,13 @@
   }
 
   function actualizarMenuIdioma() {
-    document.getElementById('ajustesIdiomaActual').textContent = idioma === 'es' ? '🌐 Español' : '🌐 English';
+    document.getElementById('ajustesIdiomaActual').textContent = idioma === 'es' ? 'Español' : 'English';
     document.getElementById('checkIdiomaEs').textContent = idioma === 'es' ? '✓' : '';
     document.getElementById('checkIdiomaEn').textContent = idioma === 'en' ? '✓' : '';
   }
 
   function aplicarIdioma() {
-    document.getElementById('appTagline').textContent = t('tagline');
+    ponerVista(document.body.dataset.vista || 'inicio');
     document.getElementById('onboardingTagline').textContent = t('onboardingTagline');
     document.getElementById('onboardingDividerTexto').textContent = t('onboardingDivider');
     document.getElementById('onboardingEmail').placeholder = t('onboardingEmailPlaceholder');
@@ -1310,7 +1316,7 @@
 
     document.getElementById('labelOcultarCompletas').lastChild.textContent = ' ' + t('ocultarCompletas');
     document.getElementById('detailBackBtn').textContent = t('volver');
-    document.getElementById('notifBtn') && actualizarBotonNotif();
+    actualizarBotonNotif();
     document.getElementById('offlineBanner').textContent = t('sinConexionBanner');
     document.getElementById('updateBanner').firstElementChild.textContent = t('actualizacionDisponible');
     document.getElementById('updateBannerBtn').textContent = t('actualizarBoton');
@@ -1641,15 +1647,22 @@
 
   /* Placeholder para pósters/fotos que TVMaze no tiene cargados: un SVG generado
      al vuelo (nunca falla al cargar, así que no aparece como "imagen rota"). */
-  function placeholderImg(emoji, bg) {
+  const COLORES_POP = ['#8fc9f2', '#ff8a3d', '#ff8b97', '#3ecf8e', '#ffd21f', '#b9a8ff'];
+  // Color de una serie: siempre el mismo para la misma serie, en todas las pantallas.
+  function colorSerie(id) { return COLORES_POP[(Number(id) || 0) % COLORES_POP.length]; }
+  function pintarColorSerie(el, id) {
+    el.classList.add('con-color');
+    el.style.setProperty('--c', colorSerie(id));
+  }
+
+  function placeholderImg(dibujo, bg) {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="280" viewBox="0 0 200 280">`
-      + `<rect width="200" height="280" fill="${bg || '#1c1c2c'}"/>`
-      + `<text x="50%" y="53%" font-size="72" text-anchor="middle" dominant-baseline="middle">${emoji}</text>`
+      + `<rect width="200" height="280" fill="${bg}"/>`
+      + dibujo
       + `</svg>`;
     return 'data:image/svg+xml,' + encodeURIComponent(svg);
   }
-  const POSTER_PLACEHOLDER = placeholderImg('🎬');
-  const ACTOR_PLACEHOLDER = placeholderImg('👤', '#27273b');
+  const ACTOR_PLACEHOLDER = placeholderImg('<circle cx="100" cy="115" r="36" fill="#15152b"/><path d="M34 236a66 66 0 0 1 132 0z" fill="#15152b"/>', '#b9a8ff');
 
   /* Placeholder "con identidad" para series sin póster en TVMaze: en vez del ícono
      genérico, muestra las iniciales del título sobre un color derivado del nombre
@@ -1702,11 +1715,10 @@
   }
 
   function placeholderPorNombre(nombre) {
-    const hue = hashCadena(nombre || '') % 360;
-    const bg = `hsl(${hue}, 42%, 24%)`;
+    const bg = COLORES_POP[hashCadena(nombre || '') % COLORES_POP.length];
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="280" viewBox="0 0 200 280">`
       + `<rect width="200" height="280" fill="${bg}"/>`
-      + `<text x="50%" y="53%" font-family="Arial, sans-serif" font-size="64" font-weight="700" fill="#ffffff" text-anchor="middle" dominant-baseline="middle">${inicialesDe(nombre)}</text>`
+      + `<text x="50%" y="53%" font-family="Arial, sans-serif" font-size="64" font-weight="700" fill="#15152b" text-anchor="middle" dominant-baseline="middle">${inicialesDe(nombre)}</text>`
       + `</svg>`;
     return 'data:image/svg+xml,' + encodeURIComponent(svg);
   }
@@ -2598,14 +2610,14 @@
 
   /* ==================== TEMA (oscuro / claro / automático) ==================== */
   function temaGuardado() {
-    try { return localStorage.getItem('hobbi_tema') || 'oscuro'; } catch { return 'oscuro'; }
+    try { return localStorage.getItem('hobbi_tema') || 'claro'; } catch { return 'claro'; }
   }
   function aplicarTema() {
     const pref = temaGuardado();
     const claro = pref === 'claro' || (pref === 'auto' && !!window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
     document.documentElement.setAttribute('data-theme', claro ? 'light' : 'dark');
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', claro ? '#f4f4f9' : '#0a0a13');
+    if (meta) meta.setAttribute('content', claro ? '#ffffff' : '#15152b');
     const sel = document.getElementById('temaSelect');
     if (sel) sel.value = pref;
   }
@@ -3160,30 +3172,21 @@
   }
 
   function actualizarBotonNotif() {
-    const btn = document.getElementById('notifBtn');
     const btnAjustes = document.getElementById('ajustesNotifEstado');
-    if (!btn && !btnAjustes) return;
+    if (!btnAjustes) return;
 
-    let icono, texto;
+    let texto;
     if (!notificacionesSoportadas()) {
-      icono = '🔕'; texto = t('notifBtnNoSoportado');
+      texto = t('notifBtnNoSoportado');
     } else if (Notification.permission === 'granted') {
-      icono = '🔔'; texto = t('avisosActivados');
+      texto = t('avisosActivados');
     } else if (Notification.permission === 'denied') {
-      icono = '🔕'; texto = t('notifBtnBloqueado');
+      texto = t('notifBtnBloqueado');
     } else {
-      icono = '🔔'; texto = t('activarAvisos');
+      texto = t('activarAvisos');
     }
 
-    if (btn) {
-      btn.textContent = icono;
-      btn.title = texto;
-      btn.setAttribute('aria-label', texto);
-      btn.classList.toggle('on', notificacionesSoportadas() && Notification.permission === 'granted');
-    }
-    if (btnAjustes) {
-      btnAjustes.textContent = texto;
-    }
+    btnAjustes.textContent = texto;
   }
 
   async function pedirPermisoNotificaciones() {
@@ -3426,7 +3429,7 @@
   }
 
   /* ==================== CONTADOR DE "SIN VER" EN EL TAB DE FAVORITOS ====================
-     Cuenta cuántas de tus series tienen episodios ya emitidos que no viste (el mismo criterio del "🔴 Nuevo"
+     Cuenta cuántas de tus series tienen episodios ya emitidos que no viste (el mismo criterio del "Nuevo"
      de cada tarjeta). Se calcula solo con lo que ya está en la caché: no hace ningún pedido. */
   // `var` a propósito: aplicarIdioma() llama a esta función durante el arranque, antes de que corra esta línea;
   // con `let` eso cortaba el script entero (zona muerta temporal).
@@ -3503,8 +3506,6 @@
     delete estadoPantalla[vista];
 
     document.getElementById('detailView').style.display = 'none';
-    const blurBg = document.getElementById('detailBlurBg');
-    if (blurBg) blurBg.style.display = 'none';
     document.getElementById('listView').style.display = (vista === 'inicio' || vista === 'favoritos') ? 'block' : 'none';
     document.getElementById('calendarView').style.display = vista === 'calendario' ? 'block' : 'none';
 
@@ -3556,6 +3557,7 @@
       }
     }
     vistaActual = vista;
+    ponerVista(vistaActual);
   }
 
   /* Aplica el estado guardado en el historial (se usa al navegar con Atrás/Adelante). */
@@ -3638,7 +3640,7 @@
   function mostrarPlaceholderBusqueda() {
     document.getElementById('searchBoxContainer').style.display = 'block';
     document.getElementById('seriesList').innerHTML = `
-      ${htmlEstado('buscar', t('buscarSerieEmpezar'), { tipo: 'inicio' })}
+      <div id="destacadaHolder"><div class="destacada cargando skeleton-block" aria-hidden="true"></div></div>
       <div id="discoverHolder"></div>
     `;
     cargarDescubrimiento();
@@ -3973,29 +3975,29 @@
   let catalogoDescubrimiento = { nuevosEpisodios: [], estrenos: [], estrenosHollywood: [], proximosEstrenos: [], vuelven: [], nuevas: [], populares: [], popularesHollywood: [], popularesCoreana: [], popularesTurca: [], popularesLatina: [], proximosNetflix: [], proximosPrimeVideo: [], proximosHboMax: [], proximosAppleTv: [], proximosDisney: [], proximosHulu: [], proximosParamount: [] };
   let primerRailRenderizado = false;
   const CATEGORIAS_DESCUBRIMIENTO = {
-    estrenos: { emoji: '🆕', clave: 'estrenosMes' },
-    estrenosHollywood: { emoji: '🎬', clave: 'estrenosHollywoodMes' },
-    nuevosEpisodios: { emoji: '📺', clave: 'nuevosEpisodios' },
-    proximosEstrenos: { emoji: '📅', clave: 'proximosEstrenosClave' },
-    vuelven: { emoji: '🔁', clave: 'vuelvenMes' },
-    nuevas: { emoji: '✨', clave: 'nuevas' },
-    populares: { emoji: '🔥', clave: 'populares' },
-    popularesHollywood: { emoji: '🎬', clave: 'regionHollywood' },
-    popularesCoreana: { emoji: '🇰🇷', clave: 'regionCoreana' },
-    popularesTurca: { emoji: '🇹🇷', clave: 'regionTurca' },
-    popularesLatina: { emoji: '🌎', clave: 'regionLatina' },
-    proximosNetflix: { emoji: '📅', clave: 'proximosNetflix' },
-    proximosPrimeVideo: { emoji: '📅', clave: 'proximosPrimeVideo' },
-    proximosHboMax: { emoji: '📅', clave: 'proximosHboMax' },
-    proximosAppleTv: { emoji: '📅', clave: 'proximosAppleTv' },
-    proximosDisney: { emoji: '📅', clave: 'proximosDisney' },
-    proximosHulu: { emoji: '📅', clave: 'proximosHulu' },
-    proximosParamount: { emoji: '📅', clave: 'proximosParamount' }
+    estrenos: { clave: 'estrenosMes' },
+    estrenosHollywood: { clave: 'estrenosHollywoodMes' },
+    nuevosEpisodios: { clave: 'nuevosEpisodios' },
+    proximosEstrenos: { clave: 'proximosEstrenosClave' },
+    vuelven: { clave: 'vuelvenMes' },
+    nuevas: { clave: 'nuevas' },
+    populares: { clave: 'populares' },
+    popularesHollywood: { clave: 'regionHollywood' },
+    popularesCoreana: { clave: 'regionCoreana' },
+    popularesTurca: { clave: 'regionTurca' },
+    popularesLatina: { clave: 'regionLatina' },
+    proximosNetflix: { clave: 'proximosNetflix' },
+    proximosPrimeVideo: { clave: 'proximosPrimeVideo' },
+    proximosHboMax: { clave: 'proximosHboMax' },
+    proximosAppleTv: { clave: 'proximosAppleTv' },
+    proximosDisney: { clave: 'proximosDisney' },
+    proximosHulu: { clave: 'proximosHulu' },
+    proximosParamount: { clave: 'proximosParamount' }
   };
 
-  function tituloConEmoji(id) {
+  function tituloCategoria(id) {
     const cat = CATEGORIAS_DESCUBRIMIENTO[id];
-    return cat ? `${cat.emoji} ${t(cat.clave)}` : id;
+    return cat ? t(cat.clave) : id;
   }
 
   /* items puede ser un array de shows (como siempre) o, si mostrarFechas=true,
@@ -4121,8 +4123,11 @@
     items.slice(0, 12).forEach((entrada, idx) => {
       const show = mostrarFechas ? entrada.show : entrada;
       if (!show || !show.id) return;
+      // La destacada ya está arriba de todo: no se repite (salvo que la sigas, para poder marcar el visto).
+      if (entrada.conEpisodio && show.id === destacadaId && filtroPlataformaNuevosEp === 'todas' && !idsFavRail.has(show.id)) return;
       const item = document.createElement('div');
       item.className = 'discover-item has-rating';
+      if (mostrarFechas) pintarColorSerie(item, show.id);
       item.onclick = () => verDetalles(show.id);
       item.setAttribute('role', 'button');
       item.tabIndex = 0;
@@ -4133,7 +4138,7 @@
       // Si es rail prioritario (primer rail visible), las primeras 6 cards usan eager; el resto lazy
       // Si no es prioritario, todas usan lazy (están debajo del fold)
       const loadingAttr = (esRailPrioritario && idx < 6) ? 'eager' : 'lazy';
-      const ratingHTML = (show.rating && show.rating.average) ? `<div class="poster-rating-badge">⭐ ${show.rating.average.toFixed(1)}</div>` : '';
+      const ratingHTML = (show.rating && show.rating.average) ? `<div class="poster-rating-badge">${icono('estrella', true)} ${show.rating.average.toFixed(1)}</div>` : '';
       let fechaHTML = '';
       let extraHTML = '';
       if (mostrarFechas) {
@@ -4162,7 +4167,7 @@
     section.dataset.seccion = id;
     section.innerHTML = `
       <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
-        <h3 class="marquee" style="margin-bottom:0;">${tituloConEmoji(id)}</h3>
+        <h3 class="marquee" style="margin-bottom:0;">${tituloCategoria(id)}</h3>
         <span class="ver-mas-btn" role="button" tabindex="0" onclick="verCatalogoCompleto('${id}')">${t('verMas')}</span>
       </div>
     `;
@@ -4213,8 +4218,6 @@
     // vista de detalle — parecía que Atrás "no hacía nada" hasta el segundo
     // toque (que sí pasaba por cambiarVista, que sí oculta detailView).
     document.getElementById('detailView').style.display = 'none';
-    const blurBgVolver = document.getElementById('detailBlurBg');
-    if (blurBgVolver) blurBgVolver.style.display = 'none';
     document.getElementById('calendarView').style.display = 'none';
     document.getElementById('listView').style.display = 'block';
     document.getElementById('searchBoxContainer').style.display = 'none';
@@ -4227,7 +4230,7 @@
     const container = document.getElementById('seriesList');
     container.innerHTML = `
       <button class="back-btn" onclick="volverALista()" style="margin-bottom:12px;">${t('volver')}</button>
-      <h3 class="marquee" style="color:var(--gold); font-size:22px; margin-bottom:12px;">${tituloConEmoji(id)}</h3>
+      <h3 class="marquee" style="color:var(--gold); font-size:22px; margin-bottom:12px;">${tituloCategoria(id)}</h3>
     `;
     // Antes esta vista no quedaba registrada en el historial: al entrar a una
     // serie desde acá y tocar Atrás, el navegador saltaba directo a la última
@@ -4239,6 +4242,7 @@
       history.pushState({ view: 'catalogo', catalogoId: id }, '', '#catalogo-' + id);
     }
     vistaActual = 'catalogo';
+    ponerVista(vistaActual);
     catalogoActualId = id;
     const lista = document.createElement('div');
     lista.className = 'series-list';
@@ -4430,8 +4434,8 @@
 
   function esqueletoRailDescubrimiento() {
     const items = Array.from({ length: 4 }).map(() => `
-      <div style="flex-shrink:0; width:102px;">
-        <div class="skeleton-block" style="width:102px; height:145px; border-radius:8px;"></div>
+      <div style="flex-shrink:0; width:120px;">
+        <div class="skeleton-block" style="width:120px; height:172px; border-radius:18px;"></div>
         <div class="skeleton-block" style="height:11px; width:80%; margin-top:6px;"></div>
       </div>
     `).join('');
@@ -4508,6 +4512,51 @@
     });
   }
 
+  /* Serie destacada de Inicio: el episodio de esta semana de la serie más popular que todavía no seguís
+     (la lista ya viene ordenada por popularidad). Si volvés a Inicio se mantiene la misma. */
+  let destacadaId = null;
+  function pintarDestacada(entradas) {
+    const holder = document.getElementById('destacadaHolder');
+    if (!holder) return;
+    const conImagen = entradas.filter(e => e.show && e.show.image && (e.show.image.medium || e.show.image.original));
+    const entrada = conImagen.find(e => e.show.id === destacadaId)
+      || conImagen.find(e => !favoritos.some(f => f.id === e.show.id))
+      || conImagen[0];
+    if (!entrada) { holder.innerHTML = ''; return; }
+    const show = entrada.show;
+    destacadaId = show.id;
+    const fecha = new Date(entrada.airstamp || `${entrada.airdate}T00:00:00`)
+      .toLocaleDateString(t('localeFecha'), { weekday: 'long', day: 'numeric' });
+    const canal = (show.webChannel && show.webChannel.name) || (show.network && show.network.name) || '';
+    holder.innerHTML = `
+      <div class="destacada" role="button" tabindex="0" aria-label="${esc(show.name)}">
+        <div class="destacada-arriba">
+          <div class="destacada-texto">
+            ${esHoyLocal(entrada) ? t('hoyBadge') : esc(fecha.charAt(0).toUpperCase() + fecha.slice(1))}
+            <h2>${esc(show.name)}</h2>
+            T${Number(entrada.season)} E${Number(entrada.number)}${canal ? `<br>${esc(canal)}` : ''}
+          </div>
+          <img src="${esc(show.image.medium || show.image.original)}" srcset="${esc(show.image.medium || show.image.original)} 1x, ${esc(show.image.original || show.image.medium)} 2x" alt="" onerror="this.removeAttribute('srcset'); manejarErrorImagen(this)">
+        </div>
+        <button type="button" class="destacada-btn"></button>
+      </div>`;
+    const tarjeta = holder.firstElementChild;
+    const boton = holder.querySelector('button');
+    pintarColorSerie(tarjeta, show.id);
+    const pintarBoton = () => {
+      const sigue = favoritos.some(f => f.id === show.id);
+      boton.classList.toggle('siguiendo', sigue);
+      boton.innerHTML = `${icono(sigue ? 'tilde' : 'mas')} ${sigue ? t('siguiendo') : t('seguir')}`;
+    };
+    pintarBoton();
+    tarjeta.onclick = () => verDetalles(show.id);
+    boton.onclick = (e) => {
+      if (favoritos.some(f => f.id === show.id)) return; // ya la seguís: el toque abre la serie
+      e.stopPropagation();
+      agregarFavoritoAlInstante(show, pintarBoton);
+    };
+  }
+
   async function cargarDescubrimiento() {
     const holder = document.getElementById('discoverHolder');
     if (!holder) return;
@@ -4523,11 +4572,13 @@
     const pNuevosEp = obtenerNuevosEpisodios().then((nuevosEpisodios) => {
       if (!holderVigente()) return;
       nuevosEpisodiosTodos = nuevosEpisodios;
+      pintarDestacada(nuevosEpisodios);
       filtroPlataformaNuevosEp = 'todas';
       resolverSlotDescubrimiento(holder, 'nuevosEpisodios', nuevosEpisodios, true);
       quitarSlotSiQuedoVacio(holder);
     }).catch(() => {
       if (!holderVigente()) return;
+      pintarDestacada([]);
       resolverSlotDescubrimiento(holder, 'nuevosEpisodios', []);
       quitarSlotSiQuedoVacio(holder);
     });
@@ -4640,7 +4691,7 @@
     if (!personas.length) return;
     const section = document.createElement('div');
     section.className = 'discover-section';
-    section.innerHTML = `<h3 class="marquee" style="font-size:18px;">🎭 ${t('actores')}</h3>`;
+    section.innerHTML = `<h3 class="marquee" style="font-size:18px;">${t('actores')}</h3>`;
 
     const rail = document.createElement('div');
     rail.className = 'discover-rail';
@@ -4666,8 +4717,6 @@
   async function verSeriesDeActor(personId, nombre) {
     if (vistaActual === 'detalle') {
       document.getElementById('detailView').style.display = 'none';
-      const blurBgActor = document.getElementById('detailBlurBg');
-      if (blurBgActor) blurBgActor.style.display = 'none';
       document.getElementById('listView').style.display = 'block';
       document.getElementById('searchBoxContainer').style.display = 'none';
       document.getElementById('tabSearch').classList.add('active');
@@ -4675,6 +4724,7 @@
       document.getElementById('tabCalendar').classList.remove('active');
       history.pushState({ view: 'inicio' }, '', '#inicio');
       vistaActual = 'inicio';
+      ponerVista(vistaActual);
       reiniciarFadeIn(document.getElementById('listView'));
     }
     const container = document.getElementById('seriesList');
@@ -4698,7 +4748,7 @@
 
       container.innerHTML = `
         <button class="back-btn" onclick="buscarOnline()" style="margin-bottom:12px;">${t('volver')}</button>
-        <h3 class="marquee" style="color:var(--gold); font-size:22px; margin-bottom:12px;">🎭 ${esc(nombre)}</h3>
+        <h3 class="marquee" style="color:var(--gold); font-size:22px; margin-bottom:12px;">${esc(nombre)}</h3>
       `;
 
       if (!shows.length) {
@@ -4950,24 +5000,27 @@
   // O(1) por card en vez de recorrer favoritos.length en cada una (crearTarjetaSerie
   // se llama en loop al renderizar listas de resultados/descubrir). Se recalcula
   // solo cuando hace falta, no en cada card individual.
-  function crearTarjetaSerie(show, esVistaFavoritos, idsFavoritosSet, fechaEstrenoTexto, loadingPrioritario = false) {
-    const esFav = idsFavoritosSet ? idsFavoritosSet.has(show.id) : favoritos.some(f => f.id === show.id);
-    const card = document.createElement('div');
-    card.className = 'card';
-
-    let progresoHTML = '';
-    if (esFav && show.totalEpisodesCount) {
-      const vistosCount = show.episodeIds ? show.episodeIds.filter(id => episodiosVistos[id]).length : 0;
-      const porcentaje = Math.round((vistosCount / show.totalEpisodesCount) * 100) || 0;
-      progresoHTML = `
+  function htmlProgreso(show) {
+    const vistosCount = show.episodeIds ? show.episodeIds.filter(id => episodiosVistos[id]).length : 0;
+    const porcentaje = Math.round((vistosCount / show.totalEpisodesCount) * 100) || 0;
+    return `
         <div class="progress-bar-bg">
           <div class="progress-bar-fill" style="width: ${porcentaje}%;"></div>
         </div>
         <div class="progress-text">${vistosCount}/${show.totalEpisodesCount} vistos (${porcentaje}%)</div>
       `;
-    }
+  }
 
-    const badgeNuevo = esVistaFavoritos && hayEpisodioNuevoSinVer(show) ? '<span class="badge-nuevo">🔴 Nuevo</span>' : '';
+  function crearTarjetaSerie(show, esVistaFavoritos, idsFavoritosSet, fechaEstrenoTexto, loadingPrioritario = false) {
+    const esFav = idsFavoritosSet ? idsFavoritosSet.has(show.id) : favoritos.some(f => f.id === show.id);
+    const card = document.createElement('div');
+    card.className = 'card';
+    pintarColorSerie(card, show.id);
+
+    let progresoHTML = '';
+    if (esFav && show.totalEpisodesCount) progresoHTML = htmlProgreso(show);
+
+    const badgeNuevo = esVistaFavoritos && hayEpisodioNuevoSinVer(show) ? '<span class="badge-nuevo">' + t('nuevoBadge') + '</span>' : '';
     // Antes, fuera de Favoritos (buscador/descubrir) se usaba un atajo que solo
     // miraba show.status === 'Running': una serie que todavía no estrenó ningún
     // episodio y que TVMaze marca con otro status (no exactamente "Running",
@@ -4975,7 +5028,6 @@
     // esté por salir. calcularEstadoSerie ya contempla ese caso (mira fecha de
     // estreno / caché de episodios si existe), así que la usamos siempre.
     const estado = calcularEstadoSerie(show);
-    card.classList.add(estado.clase || 'live');
 
     // fechaEstrenoTexto: solo lo pasa verCatalogoCompleto para categorías de
     // "Próximos estrenos" (general o por plataforma). El rail chico de la
@@ -5001,7 +5053,7 @@
     // El rating va en su propia línea debajo del estado (no al lado, ni sobre
     // el póster como estaba antes — ahí tapaba la carátula en pósters chicos).
     const ratingLineaHTML = (show.rating && show.rating.average)
-      ? `<div class="rating-linea">⭐ ${show.rating.average.toFixed(1)}</div>`
+      ? `<div class="rating-linea">${icono('estrella', true)} ${show.rating.average.toFixed(1)}</div>`
       : '';
 
     let extraHTML = '';
@@ -5012,7 +5064,7 @@
     const botonFavHTML = esVistaFavoritos
       ? ''
       : `<button class="fav-btn" onclick="toggleFavorito(event, ${JSON.stringify(show).replace(/"/g, '&quot;')})" aria-label="${esFav ? t('quitarDeFavoritos') : t('agregarAFavoritos')}">
-          ${esFav ? '❤️' : '🤍'}
+          ${icono('corazon', esFav)}
         </button>`;
 
     const tieneImagen = !!show.image;
@@ -5043,7 +5095,7 @@
     // episodio pendiente.
     const wrapper = document.createElement('div');
     wrapper.className = 'swipe-wrapper';
-    wrapper.innerHTML = '<div class="swipe-delete-bg">🗑️</div><div class="swipe-visto-bg">✓</div>';
+    wrapper.innerHTML = `<div class="swipe-delete-bg">${icono('basura')}</div><div class="swipe-visto-bg">${icono('tilde')}</div>`;
     wrapper.appendChild(card);
     habilitarSwipeEliminar(wrapper, card, show);
     return wrapper;
@@ -5348,7 +5400,7 @@
       const tieneImagen = s.image && (s.image.medium || s.image.original);
       const imagen = tieneImagen || placeholderPorNombre(s.name);
       const atrsFallback = tieneImagen ? '' : `data-fallback-nombre="${esc(s.name)}" data-fallback-buscado="0"`;
-      const ratingHTML = (s.rating && s.rating.average) ? `<div class="poster-rating-badge">⭐ ${s.rating.average.toFixed(1)}</div>` : '';
+      const ratingHTML = (s.rating && s.rating.average) ? `<div class="poster-rating-badge">${icono('estrella', true)} ${s.rating.average.toFixed(1)}</div>` : '';
       item.innerHTML = `<img src="${imagen}" alt="${esc(s.name)}" loading="lazy" class="loading-image" onload="this.classList.remove('loading-image')" onerror="manejarErrorImagen(this)" ${atrsFallback}>${ratingHTML}<div class="discover-name">${esc(s.name)}</div>`;
       rail.appendChild(item);
     });
@@ -5380,6 +5432,7 @@
       history.pushState({ view: 'detalle', showId }, '', '#detalle-' + showId);
     }
     vistaActual = 'detalle';
+    ponerVista(vistaActual);
 
     try {
       const [show, episodios, seasonsInfoResultado, cast] = await Promise.all([
@@ -5470,7 +5523,7 @@
         proximaTempInfo = `
           <div class="season-upcoming-card" style="margin-top:12px;">
             <div class="season-label">${t('temporadaConfirmadaTitulo')(renovada.number)}</div>
-            <div class="season-meta">🔢 ${capsRenovada}<br>${t('seEstrena')(fechaRenovada)}</div>
+            <div class="season-meta">${capsRenovada}<br>${t('seEstrena')(fechaRenovada)}</div>
           </div>
         `;
       }
@@ -5487,10 +5540,9 @@
       // Plataforma/canal donde se emite (streaming o TV abierta/cable), si TVMaze lo tiene cargado.
       // El ícono de YouTube va pegado acá al lado, para buscar el trailer de esta serie puntual.
       const plataforma = (show.webChannel && show.webChannel.name) || (show.network && show.network.name) || null;
-      const esStreaming = !!(show.webChannel && show.webChannel.name);
       const plataformaHTML = `
         <div style="display:flex; align-items:center; gap:8px; margin-top:6px;">
-          ${plataforma ? `<div class="schedule-badge muted" style="margin-top:0;">${esStreaming ? '🖥️' : '📡'} ${plataforma}</div>` : ''}
+          ${plataforma ? `<div class="schedule-badge muted" style="margin-top:0;">${plataforma}</div>` : ''}
           ${iconoYoutube}
         </div>
       `;
@@ -5511,7 +5563,7 @@
         : '';
 
       const ratingHTML = (show.rating && show.rating.average)
-        ? `<div class="detail-rating">⭐ ${show.rating.average.toFixed(1)}</div>`
+        ? `<div class="detail-rating">${icono('estrella', true)} ${show.rating.average.toFixed(1)}</div>`
         : '';
 
       // Reparto principal: TVMaze en /cast trae actor + personaje, ya ordenado
@@ -5520,7 +5572,7 @@
       // para que se vea consistente en toda la app.
       const castHTML = (Array.isArray(cast) && cast.length)
         ? `
-          <h3 class="marquee" style="margin-top:16px; font-size:20px; color:var(--gold); letter-spacing:0.5px;">👥 ${t('actoresPrincipales')}</h3>
+          <h3 class="marquee" style="margin-top:16px; font-size:20px; color:var(--gold); letter-spacing:0.5px;">${t('actoresPrincipales')}</h3>
           <div class="discover-rail" style="margin-top:10px; margin-bottom:4px;">
             ${cast.slice(0, 12).map(credito => {
               const persona = credito.person;
@@ -5540,9 +5592,9 @@
         : '';
 
       let html = `
-        <div class="detail-header" style="--detail-header-bg: url('${show.image && (show.image.medium || show.image.original) ? (show.image.medium || show.image.original).replace(/'/g, "\'") : ''}');">
+        <div class="detail-header con-color">
           <button class="fav-btn" id="detailFavBtn" onclick="toggleFavorito(event, ${JSON.stringify(serieParaFav).replace(/"/g, '&quot;')})" aria-label="${esFavActual ? t('quitarDeFavoritos') : t('agregarAFavoritos')}">
-            ${esFavActual ? '❤️' : '🤍'}
+            ${icono('corazon', esFavActual)}
           </button>
           <img class="detail-poster" src="${show.image ? (show.image.medium || show.image.original) : placeholderPorNombre(show.name)}" srcset="${show.image ? `${show.image.medium || show.image.original} 1x${show.image.original ? `, ${show.image.original} 2x` : ''}` : ''}" alt="${esc(show.name)}" loading="eager" fetchpriority="high" decoding="async" onerror="manejarErrorImagen(this)" ${show.image ? '' : `data-fallback-nombre="${esc(show.name)}" data-fallback-buscado="0"`}>
           ${ratingHTML}
@@ -5552,6 +5604,7 @@
             ${plataformaHTML}
             ${emisionInfo}
           </div>
+          <div class="detalle-progreso" id="detalleProgreso" hidden></div>
         </div>
         ${sinopsisHTML}
         ${castHTML}
@@ -5590,25 +5643,10 @@
 
       html += `<div id="relacionadoRecomendadoHolder" style="margin-top:6px;"></div>`;
 
+      container.style.setProperty('--c', colorSerie(show.id)); // lo heredan el encabezado y los episodios
       container.innerHTML = html;
       cargarRelacionadoYRecomendado(show);
 
-      // Agregar fondo difuminado si no existe
-      let blurBg = document.getElementById('detailBlurBg');
-      if (!blurBg) {
-        blurBg = document.createElement('div');
-        blurBg.id = 'detailBlurBg';
-        blurBg.className = 'detail-bg-blur';
-        document.body.insertBefore(blurBg, document.body.firstChild);
-      }
-      // Actualizar con la URL del póster actual
-      if (show.image && (show.image.medium || show.image.original)) {
-        blurBg.style.backgroundImage = `url('${show.image.medium || show.image.original}')`;
-        blurBg.style.display = 'block';
-      } else {
-        blurBg.style.display = 'none';
-      }
-      
       actualizarBotonesTemporada();
       dispararFallbackImagenes(container);
     } catch {
@@ -5670,7 +5708,17 @@
     guardarDatos();
   }
 
+  // Barra de avance del detalle: solo para series que seguís.
+  function actualizarProgresoDetalle() {
+    const el = document.getElementById('detalleProgreso');
+    if (!el) return;
+    const fav = favoritos.find(f => f.id === detalleActualId);
+    el.hidden = !(fav && fav.totalEpisodesCount);
+    el.innerHTML = el.hidden ? '' : htmlProgreso(fav);
+  }
+
   function actualizarBotonesTemporada() {
+    actualizarProgresoDetalle();
     document.querySelectorAll('details').forEach(details => {
       const boton = details.querySelector('.mark-season-btn');
       if (!boton) return;
@@ -5835,13 +5883,14 @@
 
     const card = document.createElement('div');
     card.className = 'sinver-card';
+    pintarColorSerie(card, ep.serieId);
     card.id = `sinver-${ep.episodioId}`;
     const atrsFallbackSinVer = ep.imagen ? '' : `data-fallback-nombre="${ep.serieNombre.replace(/"/g, '&quot;')}" data-fallback-buscado="0"`;
     card.innerHTML = `
       <img src="${ep.imagen || placeholderPorNombre(ep.serieNombre)}" loading="lazy" onclick="verDetalles(${ep.serieId})" onerror="manejarErrorImagen(this)" ${atrsFallbackSinVer}>
       <div class="sinver-info" role="button" tabindex="0" onclick="verDetalles(${ep.serieId})">
         <h4>${ep.serieNombre}</h4>
-        <div class="sinver-badge">📺 ${etiquetaEpisodio}</div>
+        <div class="sinver-badge">${etiquetaEpisodio}</div>
         <div class="sinver-fecha">${fechaTexto}</div>
       </div>
       <button type="button" class="sinver-check" onclick="marcarVistoDesdeCalendario(${ep.episodioId}, this)" title="${t('marcarVisto')}" aria-label="${t('marcarVisto')}">✓</button>
@@ -5853,6 +5902,7 @@
     const serie = epsDeLaSerie[0];
     const wrap = document.createElement('div');
     wrap.className = 'sinver-grupo';
+    pintarColorSerie(wrap, serie.serieId);
 
     const header = document.createElement('button');
     header.type = 'button';
@@ -5904,14 +5954,6 @@
     const wrapper = document.createElement('div');
     wrapper.className = 'timeline';
 
-    const track = document.createElement('div');
-    track.className = 'timeline-track';
-    wrapper.appendChild(track);
-
-    const itemsWrap = document.createElement('div');
-    itemsWrap.className = 'timeline-items';
-    wrapper.appendChild(itemsWrap);
-
     const ahora = Date.now();
 
     lista.forEach(ep => {
@@ -5940,34 +5982,21 @@
         <div class="timeline-marker">
           <span class="time-value">${valor}</span>
           <span class="time-unit">${unidad}</span>
-          <div class="timeline-dot"></div>
         </div>
-        <div class="timeline-card" role="button" tabindex="0" onclick="verDetalles(${ep.serieId})">
+        <div class="timeline-card con-color" style="--c:${colorSerie(ep.serieId)}" role="button" tabindex="0" onclick="verDetalles(${ep.serieId})">
           <img src="${ep.imagen || placeholderPorNombre(ep.serieNombre)}" loading="lazy" onerror="manejarErrorImagen(this)" ${atrsFallbackTimeline}>
           <div class="timeline-card-info">
             <h4>${ep.serieNombre}</h4>
-            <div class="timeline-badge">📺 ${etiquetaEpisodio}</div>
+            <div class="timeline-badge">${etiquetaEpisodio}</div>
             <div class="timeline-date">${t('aLasHora')(fechaTexto, horaTexto)}</div>
           </div>
         </div>
       `;
-      itemsWrap.appendChild(item);
+      wrapper.appendChild(item);
     });
 
     container.appendChild(wrapper);
     dispararFallbackImagenes(wrapper);
-
-    // Ajusta la píldora del degradado para que empiece y termine exactamente en el primer y último punto
-    const posicionarTrack = () => {
-      const dots = itemsWrap.querySelectorAll('.timeline-dot');
-      if (!dots.length) return;
-      const anchoTrack = track.offsetWidth;
-      const primero = dots[0].offsetTop + dots[0].offsetHeight / 2;
-      const ultimo = dots[dots.length - 1].offsetTop + dots[dots.length - 1].offsetHeight / 2;
-      track.style.top = Math.max(0, primero - anchoTrack / 2) + 'px';
-      track.style.height = Math.max(anchoTrack, (ultimo - primero) + anchoTrack) + 'px';
-    };
-    requestAnimationFrame(posicionarTrack);
   }
 
   /* Busca la próxima temporada que todavía no comenzó en cada serie favorita.
@@ -6030,6 +6059,7 @@
     lista.forEach(temp => {
       const card = document.createElement('div');
       card.className = 'season-upcoming-card';
+      pintarColorSerie(card, temp.serieId);
       const fecha = new Date(temp.estreno + 'T00:00:00').toLocaleDateString(t('localeFecha'), {
         day: 'numeric', month: 'long', year: 'numeric'
       });
@@ -6094,9 +6124,9 @@
         tituloHoy.className = 'marquee';
         tituloHoy.style.margin = '4px 0 16px';
         tituloHoy.style.fontSize = '22px';
-        tituloHoy.style.color = 'var(--teal)';
+        tituloHoy.style.color = 'var(--gold)';
         tituloHoy.style.letterSpacing = '0.5px';
-        tituloHoy.textContent = '🔴 ' + t('enEmisionHoy');
+        tituloHoy.textContent = t('enEmisionHoy');
         container.appendChild(tituloHoy);
 
         const timelineHoyHolder = document.createElement('div');
@@ -6131,9 +6161,9 @@
         tituloSinVer.className = 'marquee';
         tituloSinVer.style.margin = (proximos.length || temporadas.length) ? '24px 0 4px' : '4px 0 4px';
         tituloSinVer.style.fontSize = '22px';
-        tituloSinVer.style.color = 'var(--teal)';
+        tituloSinVer.style.color = 'var(--gold)';
         tituloSinVer.style.letterSpacing = '0.5px';
-        tituloSinVer.textContent = '👀 ' + t('sinVer');
+        tituloSinVer.textContent = t('sinVer');
         container.appendChild(tituloSinVer);
 
         const sinVerHolder = document.createElement('div');
@@ -6277,8 +6307,9 @@
     const btn = document.getElementById('detailFavBtn');
     if (!btn) return;
     const esFav = favoritos.some(f => f.id === showId);
-    btn.textContent = esFav ? '❤️' : '🤍';
+    btn.innerHTML = icono('corazon', esFav);
     btn.setAttribute('aria-label', esFav ? t('quitarDeFavoritos') : t('agregarAFavoritos'));
+    actualizarProgresoDetalle();
   }
 
   /* Re-fetchea episodios de cada favorito (progreso, próximo estreno) salteando
@@ -6317,7 +6348,7 @@
     container.innerHTML = Array.from({ length: cantidad }).map(() => `
       <div class="card" aria-hidden="true">
         <div class="card-top">
-          <div class="skeleton-block" style="width:60px; height:85px; border-radius:8px; flex-shrink:0;"></div>
+          <div class="skeleton-block" style="width:88px; height:124px; border-radius:16px; flex-shrink:0;"></div>
           <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
             <div class="skeleton-block" style="height:14px; width:70%;"></div>
             <div class="skeleton-block" style="height:10px; width:40%;"></div>
@@ -6329,7 +6360,7 @@
   }
 
   /* ==================== Dropdown de filtros de Favoritos ====================
-     El ícono 🔽 muestra/oculta un panel flotante con orden, estado y el
+     El ícono de filtro muestra/oculta un panel flotante con orden, estado y el
      checkbox de "ocultar completas", para no ocupar pantalla con controles
      que se usan poco. Se cierra solo al tocar afuera o con Escape. */
   function toggleFavsFiltroPanel(forzarEstado) {
@@ -6353,7 +6384,7 @@
     if (panel && panel.style.display !== 'none') toggleFavsFiltroPanel(false);
   });
 
-  /* Pinta el ícono de filtro en dorado cuando hay algún filtro no-default
+  /* Pinta el ícono de filtro en amarillo cuando hay algún filtro no-default
      aplicado, para que se note sin necesidad de abrir el panel. */
   function actualizarIndicadorFiltroFavs() {
     const btn = document.getElementById('favsFiltroBtn');
@@ -6481,7 +6512,7 @@
 
   async function cargarSugeridas(section) {
     const grilla = section.querySelector('.sugeridas-grid');
-    grilla.innerHTML = '<div class="skeleton-block" style="aspect-ratio:102/146; border-radius:10px;" aria-hidden="true"></div>'.repeat(6);
+    grilla.innerHTML = '<div class="skeleton-block" style="aspect-ratio:102/146; border-radius:18px;" aria-hidden="true"></div>'.repeat(6);
     const populares = await obtenerPopulares({ prioritario: true }); // ordenado por popularidad; vacío si falla la red. Prioritario: no hace cola detrás de los rieles de Inicio
     poolSugeridas = populares
       .filter(s => s.image && s.rating && s.rating.average >= RATING_MIN_SUGERIDAS)
@@ -6503,8 +6534,8 @@
       item.innerHTML = `
         <div class="sugerida-poster">
           <img src="${esc(show.image.medium || show.image.original)}" alt="${esc(show.name)}" role="button" tabindex="0" loading="lazy" class="loading-image" onload="this.classList.remove('loading-image')" onerror="manejarErrorImagen(this)">
-          <div class="poster-rating-badge">⭐ ${show.rating.average.toFixed(1)}</div>
-          <button type="button" class="sugerida-agregar" aria-label="${esc(t('agregarSerieAria')(show.name))}">🤍</button>
+          <div class="poster-rating-badge">${icono('estrella', true)} ${show.rating.average.toFixed(1)}</div>
+          <button type="button" class="sugerida-agregar" aria-label="${esc(t('agregarSerieAria')(show.name))}">${icono('corazon')}</button>
         </div>
         <div class="discover-name">${esc(show.name)}</div>`;
       item.querySelector('img').onclick = () => verDetalles(show.id);
@@ -6517,14 +6548,19 @@
   // esperar varios segundos su turno (cupo de TVMaze) y el toque parecería no haber hecho nada.
   async function agregarSugerida(show) {
     if (favoritos.some(f => f.id === show.id)) return;
-    vibrarTap();
     agregandoSugeridas = true;
+    await agregarFavoritoAlInstante(show, renderizarFavoritos);
+  }
+
+  async function agregarFavoritoAlInstante(show, alAgregar) {
+    vibrarTap();
     favoritos.push(migrarFavorito({
       id: show.id, name: show.name, image: show.image.medium || show.image.original,
       status: show.status, premiered: show.premiered, rating: show.rating
     }));
     guardarDatos();
-    renderizarFavoritos();
+    actualizarBadgeTabFavoritos();
+    alAgregar();
     mostrarToast(t('agregasteAFavoritos')(show.name), 'ok');
     try {
       const eps = await fetchJSON(`https://api.tvmaze.com/shows/${show.id}/episodes`, `eps_${show.id}`, { prioritario: true });
@@ -6562,9 +6598,8 @@
      actualizaciones lleguen solas al APK sin pasar por ninguna tienda. */
   (function inicializarPWA() {
     const iconoSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-      <rect width="512" height="512" rx="96" fill="#0a0a13"/>
-      <rect x="86" y="378" width="340" height="10" rx="5" fill="#2dd7c4"/>
-      <text x="256" y="330" font-family="Georgia, 'Times New Roman', serif" font-size="290" font-weight="700" fill="#f2a93b" text-anchor="middle">H</text>
+      <rect width="512" height="512" fill="#ffd21f"/>
+      <path d="M146 120h72v98h76v-98h72v272h-72V286h-76v106h-72z" fill="#15152b" stroke="#15152b" stroke-width="20" stroke-linejoin="round"/>
     </svg>`;
     const iconoDataUri = 'data:image/svg+xml,' + encodeURIComponent(iconoSVG);
 
