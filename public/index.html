@@ -290,7 +290,7 @@
     .search-box input { padding-right: 39px !important; }
     .search-clear { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border: none; background: none; color: var(--ink-muted); font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
     .search-clear[hidden] { display: none; }
-    .search-box input { width: 100%; padding: 13px 17px; border-radius: 24px; border: 2px solid transparent; background-color: var(--surface); color: var(--ink); font-size: 16px; font-weight: 700; outline: none; }
+    .search-box input { width: 100%; padding: 9px 17px; border-radius: 24px; border: 2px solid transparent; background-color: var(--surface); color: var(--ink); font-size: 16px; font-weight: 700; outline: none; }
     .search-box input::placeholder, .fav-search input::placeholder { color: var(--ink-muted); opacity: 1; }
     .search-box input:focus { border-color: var(--gold); }
 
@@ -535,10 +535,10 @@
     .chip-plat.active { background: var(--gold); color: var(--gold-ink); }
 
     /* "HOY" sobre episodios que salen hoy, y tilde de visto en el riel */
-    .hoy-badge { position: absolute; top: 14px; left: 14px; z-index: 2; display: flex; align-items: center; gap: 4px; background: var(--pop-amarillo); color: var(--pop-tinta); font-size: 12px; font-weight: 900; padding: 2px 7px; border-radius: 8px; line-height: 1.3; }
+    .hoy-badge { position: absolute; top: 30px; left: 10px; z-index: 2; display: flex; align-items: center; gap: 4px; background: var(--pop-amarillo); color: var(--pop-tinta); font-size: 12px; font-weight: 900; padding: 2px 7px; border-radius: 8px; line-height: 1.3; }
     .hoy-punto { width: 4px; height: 4px; border-radius: 50%; background: currentColor; animation: hoyPulso 1.6s ease-in-out infinite; }
     @keyframes hoyPulso { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
-    .ep-visto-btn { position: absolute; top: 114px; right: 14px; z-index: 3; width: 26px; height: 26px; border-radius: 50%; border: none; background: #ffffffe0; color: var(--pop-tinta); font-size: 13px; font-weight: 800; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+    .ep-visto-btn { position: absolute; top: 89px; right: 10px; z-index: 3; width: 26px; height: 26px; border-radius: 50%; border: none; background: #ffffffe0; color: var(--pop-tinta); font-size: 13px; font-weight: 800; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
     .ep-visto-btn.active { background: var(--pop-tinta); color: #ffffff; }
 
     /* Entrada al abrir una serie desde una tarjeta: sube y se asienta */
@@ -554,23 +554,23 @@
     .icon-btn { width: 34px; height: 34px; }
     .ep-visto-btn { width: 31px; height: 31px; font-size: 14px; }
     .ep-visto-btn::after { content: ''; position: absolute; inset: -4px; }
-    .chip-plat { min-height: 34px; padding: 0 12px; display: inline-flex; align-items: center; }
+    .chip-plat { min-height: 32px; padding: 0 11px; display: inline-flex; align-items: center; }
     .mark-season-btn { padding: 8px 14px; min-height: 34px; }
     .ver-mas-btn, .translate-btn { display: inline-block; padding: 10px 5px; margin: -10px -5px; }
     [role="button"]:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
     /* Carruseles de descubrimiento en la pantalla de Buscar */
-    .discover-section { margin-bottom: 24px; }
-    .discover-section h3 { font-size: 18px; color: var(--gold); margin-bottom: 8px; }
+    .discover-section { margin-bottom: 18px; }
+    .discover-section h3 { font-size: 16px; color: var(--gold); margin-bottom: 8px; }
     /* El riel llega hasta los bordes de la pantalla */
-    .discover-rail { display: flex; align-items: flex-start; gap: 12px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 6px; scrollbar-width: none; }
+    .discover-rail { display: flex; align-items: flex-start; gap: 9px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 6px; scrollbar-width: none; }
     .discover-rail::-webkit-scrollbar { display: none; }
-    .discover-item { flex-shrink: 0; width: 102px; cursor: pointer; }
-    .discover-item img { width: 102px; height: 146px; object-fit: cover; border-radius: 15px; background: var(--surface); display: block; }
+    .discover-item { flex-shrink: 0; width: 90px; cursor: pointer; }
+    .discover-item img { width: 90px; height: 128px; object-fit: cover; border-radius: 13px; background: var(--surface); display: block; }
     /* Episodios y estrenos con fecha: tarjeta del color de la serie */
-    .discover-item.con-color { width: 122px; align-self: stretch; padding: 8px 8px 12px; border-radius: 22px; }
-    .discover-item.con-color img { width: 105px; height: 139px; border-radius: 15px; }
-    .discover-item.con-color .poster-rating-badge { top: 14px; right: 14px; }
+    .discover-item.con-color { width: 102px; align-self: stretch; padding: 6px 6px 9px; border-radius: 18px; }
+    .discover-item.con-color img { width: 90px; height: 118px; border-radius: 13px; }
+    .discover-item.con-color .poster-rating-badge { top: 10px; right: 10px; }
     .discover-item.has-rating { position: relative; }
     .poster-rating-badge { position: absolute; top: 6px; right: 6px; background: var(--pop-tinta); color: #ffffff; font-size: 12px; font-weight: 800; padding: 2px 7px; border-radius: 8px; line-height: 1.3; z-index: 2; }
     .discover-name { font-size: 12px; font-weight: 800; color: var(--ink); margin-top: 6px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -584,13 +584,13 @@
     .actor-item { width: 71px; text-align: center; }
     .actor-item img { width: 71px; height: 71px; border-radius: 50%; object-fit: cover; background: var(--surface); }
     /* Serie destacada, arriba de todo en Inicio */
-    .destacada { position: relative; display: flex; flex-direction: column; gap: 14px; margin-bottom: 24px; padding: 17px; border-radius: 27px; cursor: pointer; }
-    .destacada.cargando { height: 274px; cursor: default; border-radius: 27px; }
-    .destacada-arriba { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-    .destacada-texto { flex: 1; min-width: 0; font-size: 13px; font-weight: 800; line-height: 1.35; }
-    .destacada-texto h2 { font-family: var(--titulo); font-weight: 900; font-synthesis: none; font-size: clamp(18px, 7.2vw, 25px); line-height: 1.08; margin: 7px 0; overflow-wrap: break-word; }
-    .destacada img { width: clamp(95px, 37vw, 126px); aspect-ratio: 148 / 212; object-fit: cover; border-radius: 17px; transform: rotate(4deg); flex-shrink: 0; }
-    .destacada-btn { width: 100%; min-height: 46px; border: none; border-radius: 23px; background: var(--pop-tinta); color: #ffffff; font-size: 15px; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; }
+    .destacada { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; padding: 12px 18px 12px 14px; border-radius: 22px; cursor: pointer; }
+    .destacada.cargando { height: 150px; cursor: default; }
+    .destacada-texto { flex: 1; min-width: 0; font-size: 12px; font-weight: 800; line-height: 1.35; }
+    .destacada-texto h2 { font-family: var(--titulo); font-weight: 900; font-synthesis: none; font-size: 18px; line-height: 1.1; margin: 3px 0 4px; overflow-wrap: break-word; }
+    .destacada img { width: 84px; height: 120px; object-fit: cover; border-radius: 14px; transform: rotate(4deg); flex-shrink: 0; }
+    .destacada-btn { position: relative; margin-top: 10px; min-height: 36px; padding: 0 18px; border: none; border-radius: 18px; background: var(--pop-tinta); color: #ffffff; font-size: 13px; font-weight: 900; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .destacada-btn::after { content: ''; position: absolute; inset: -5px; } /* zona táctil más grande */
     .destacada-btn.siguiendo { background: #ffffff8c; color: var(--pop-tinta); }
 
     .ver-mas-btn { font-size: 12px; color: var(--ink); font-weight: 800; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
@@ -4438,8 +4438,8 @@
 
   function esqueletoRailDescubrimiento() {
     const items = Array.from({ length: 4 }).map(() => `
-      <div style="flex-shrink:0; width:102px;">
-        <div class="skeleton-block" style="width:102px; height:146px; border-radius:15px;"></div>
+      <div style="flex-shrink:0; width:90px;">
+        <div class="skeleton-block" style="width:90px; height:128px; border-radius:13px;"></div>
         <div class="skeleton-block" style="height:11px; width:80%; margin-top:6px;"></div>
       </div>
     `).join('');
@@ -4534,15 +4534,13 @@
     const canal = (show.webChannel && show.webChannel.name) || (show.network && show.network.name) || '';
     holder.innerHTML = `
       <div class="destacada" role="button" tabindex="0" aria-label="${esc(show.name)}">
-        <div class="destacada-arriba">
-          <div class="destacada-texto">
+        <div class="destacada-texto">
             ${esHoyLocal(entrada) ? t('hoyBadge') : esc(fecha.charAt(0).toUpperCase() + fecha.slice(1))}
             <h2>${esc(show.name)}</h2>
-            T${Number(entrada.season)} E${Number(entrada.number)}${canal ? `<br>${esc(canal)}` : ''}
-          </div>
-          <img src="${esc(show.image.medium || show.image.original)}" srcset="${esc(show.image.medium || show.image.original)} 1x, ${esc(show.image.original || show.image.medium)} 2x" alt="" onerror="this.removeAttribute('srcset'); manejarErrorImagen(this)">
+            T${Number(entrada.season)} E${Number(entrada.number)}${canal ? ` · ${esc(canal)}` : ''}
+            <div><button type="button" class="destacada-btn"></button></div>
         </div>
-        <button type="button" class="destacada-btn"></button>
+        <img src="${esc(show.image.medium || show.image.original)}" srcset="${esc(show.image.medium || show.image.original)} 1x, ${esc(show.image.original || show.image.medium)} 2x" alt="" onerror="this.removeAttribute('srcset'); manejarErrorImagen(this)">
       </div>`;
     const tarjeta = holder.firstElementChild;
     const boton = holder.querySelector('button');
