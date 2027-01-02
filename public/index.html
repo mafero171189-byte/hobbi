@@ -914,7 +914,7 @@
       proximosNetflix: 'Próximos en Netflix', proximosPrimeVideo: 'Próximos en Prime Video',
       proximosHboMax: 'Próximos en HBO Max', proximosAppleTv: 'Próximos en Apple TV+', proximosDisney: 'Próximos en Disney+',
       proximosHulu: 'Próximos en Hulu', proximosParamount: 'Próximos en Paramount+',
-      upcoming: 'Próximos episodios', proximasTemporadas: 'Próximas temporadas', enEmisionHoy: 'En emisión hoy',
+      seccionHoy: 'Hoy', seccionEstaSemana: 'Esta semana', seccionMasAdelante: 'Más adelante', proximasTemporadas: 'Próximas temporadas',
       sinVer: 'Episodios sin ver', marcarVisto: 'Marcar como visto',
       errorMarcarVisto: 'No se pudo marcar el episodio. Probá de nuevo.',
       yaVioTodo: (nombre) => `Ya viste todos los episodios de ${nombre}`,
@@ -1037,7 +1037,7 @@
       ayudaSecciones: [
         { titulo: 'Inicio', texto: 'La pantalla principal. Buscá una serie arriba, y debajo vas a encontrar rieles con recomendaciones: estrenos del mes, series que vuelven, lo más popular. Tocá el corazón de cualquiera para empezar a seguirla.' },
         { titulo: 'Favoritos', texto: 'Tu lista de series. Entrá a cada una para ver sus temporadas y marcar qué episodios ya viste — así sabés siempre por dónde ibas.' },
-        { titulo: 'Calendario', texto: 'Las fechas de estreno de los próximos episodios de tus favoritas, agrupadas por día. También te muestra ahí mismo las próximas temporadas nuevas que se vienen y los episodios que ya salieron pero todavía no marcaste como vistos.' },
+        { titulo: 'Calendario', texto: 'Las fechas de estreno de los próximos episodios de tus favoritas, separadas en Hoy, Esta semana y Más adelante. También te muestra ahí mismo las próximas temporadas nuevas que se vienen y los episodios que ya salieron pero todavía no marcaste como vistos.' },
         { titulo: 'Ajustes', texto: 'Tu cuenta, cambio de idioma, notificaciones, y accesos a esta ayuda, las preguntas frecuentes y los términos.' },
         { titulo: 'Sincronización', texto: 'Todo lo que marcás se guarda en tu cuenta automáticamente. Si iniciás sesión con la misma cuenta en otro dispositivo, vas a ver los mismos favoritos y episodios vistos.' }
       ],
@@ -1103,7 +1103,7 @@
       proximosNetflix: 'Upcoming on Netflix', proximosPrimeVideo: 'Upcoming on Prime Video',
       proximosHboMax: 'Upcoming on HBO Max', proximosAppleTv: 'Upcoming on Apple TV+', proximosDisney: 'Upcoming on Disney+',
       proximosHulu: 'Upcoming on Hulu', proximosParamount: 'Upcoming on Paramount+',
-      upcoming: 'Upcoming', proximasTemporadas: 'Upcoming seasons', enEmisionHoy: 'Airing today',
+      seccionHoy: 'Today', seccionEstaSemana: 'This week', seccionMasAdelante: 'Later', proximasTemporadas: 'Upcoming seasons',
       sinVer: 'Unwatched episodes', marcarVisto: 'Mark as watched',
       errorMarcarVisto: 'Couldn\'t mark the episode. Try again.',
       yaVioTodo: (nombre) => `You've already watched every episode of ${nombre}`,
@@ -1218,7 +1218,7 @@
       ayudaSecciones: [
         { titulo: 'Home', texto: 'The main screen. Search for a show up top, and below you\'ll find rails with recommendations: this month\'s premieres, returning shows, what\'s popular. Tap the heart on any of them to start following it.' },
         { titulo: 'Favorites', texto: 'Your list of shows. Open any of them to see its seasons and mark which episodes you\'ve already watched — so you always know where you left off.' },
-        { titulo: 'Calendar', texto: 'Release dates for upcoming episodes of your favorites, grouped by day. It also shows brand-new seasons coming up and episodes that already aired but you haven\'t marked as watched yet.' },
+        { titulo: 'Calendar', texto: 'Release dates for upcoming episodes of your favorites, split into Today, This week and Later. It also shows brand-new seasons coming up and episodes that already aired but you haven\'t marked as watched yet.' },
         { titulo: 'Settings', texto: 'Your account, language switch, notifications, and shortcuts to this help, the FAQ, and the terms.' },
         { titulo: 'Sync', texto: 'Everything you mark is saved to your account automatically. If you sign in with the same account on another device, you\'ll see the same favorites and watched episodes.' }
       ],
@@ -1651,8 +1651,79 @@
   /* Placeholder para pósters/fotos que TVMaze no tiene cargados: un SVG generado
      al vuelo (nunca falla al cargar, así que no aparece como "imagen rota"). */
   const COLORES_POP = ['#8fc9f2', '#ff8a3d', '#ff8b97', '#3ecf8e', '#ffd21f', '#b9a8ff'];
-  // Color de una serie: siempre el mismo para la misma serie, en todas las pantallas.
-  function colorSerie(id) { return COLORES_POP[(Number(id) || 0) % COLORES_POP.length]; }
+  // Color de una serie: el mismo en todas las pantallas. Las que seguís usan el reparto de
+  // asignarColores(); el resto, uno fijo según su id.
+  function colorSerie(id) {
+    if (!(id in coloresFavoritos) && favoritos.some(f => f.id === id)) asignarColores();
+    return COLORES_POP[coloresFavoritos[id] ?? (Number(id) || 0) % COLORES_POP.length];
+  }
+  const CLAVE_COLORES = 'hobbi_colores';
+  let coloresFavoritos = {}; // id de la serie -> posición en COLORES_POP
+  try { coloresFavoritos = JSON.parse(localStorage.getItem(CLAVE_COLORES)) || {}; } catch {}
+
+  /* Reparte los colores entre las series que seguís para que no queden dos iguales seguidas ni en
+     Mis series ni en el Calendario. Cada serie conserva su color; solo cambia si le tocó al lado de
+     otra igual. Cada una tiene como mucho 4 vecinas entre las dos listas, así que con 6 colores
+     siempre hay uno libre (se elige el menos usado). */
+  function asignarColores() {
+    const misSeries = favoritos.slice().sort((a, b) => (b.agregadaEn || 0) - (a.agregadaEn || 0)).map(f => f.id);
+    const calendario = favoritos
+      .map(f => ({ id: f.id, ep: proximoEpisodioDe((leerCache(`eps_${f.id}`) || {}).data) }))
+      .filter(x => x.ep)
+      .sort((a, b) => tsEpisodio(a.ep) - tsEpisodio(b.ep))
+      .map(x => x.id);
+    const vecinas = new Map(misSeries.map(id => [id, new Set()]));
+    [misSeries, calendario].forEach(lista => lista.forEach((id, i) => {
+      if (i > 0) { vecinas.get(id).add(lista[i - 1]); vecinas.get(lista[i - 1]).add(id); }
+    }));
+
+    const valido = (c) => Number.isInteger(c) && c >= 0 && c < COLORES_POP.length;
+    const colores = {};
+    misSeries.forEach(id => { if (valido(coloresFavoritos[id])) colores[id] = coloresFavoritos[id]; });
+    const revisadas = new Set();
+    new Set([...calendario, ...misSeries]).forEach(id => {
+      const choca = [...vecinas.get(id)].some(v => revisadas.has(v) && colores[v] === colores[id]);
+      if (colores[id] === undefined || choca) {
+        delete colores[id];
+        const ocupados = new Set([...vecinas.get(id)].map(v => colores[v]));
+        const usos = COLORES_POP.map((_, c) => Object.values(colores).filter(x => x === c).length);
+        colores[id] = COLORES_POP.map((_, i) => (id + i) % COLORES_POP.length)
+          .filter(c => !ocupados.has(c))
+          .sort((a, b) => usos[a] - usos[b])[0];
+      }
+      revisadas.add(id);
+    });
+
+    coloresFavoritos = colores;
+    try { localStorage.setItem(CLAVE_COLORES, JSON.stringify(colores)); } catch {}
+  }
+
+  /* ==================== FECHAS DE EPISODIOS ====================
+     TVMaze da el día del país de origen (airdate) y el momento exacto (airstamp). Una serie que sale
+     el 25 a la noche en EE. UU. acá ya es 26: en toda la app se muestra el día LOCAL. */
+  function tsEpisodio(ep) {
+    const ts = ep.airstamp ? new Date(ep.airstamp).getTime() : NaN;
+    return Number.isFinite(ts) ? ts : (ep.airdate ? new Date(`${ep.airdate}T23:59:59`).getTime() : NaN);
+  }
+  function diaLocalEpisodio(ep) {
+    const ts = tsEpisodio(ep);
+    return Number.isFinite(ts) ? formatearFechaISO(new Date(ts)) : null;
+  }
+  function proximoEpisodioDe(episodios) {
+    const ahora = Date.now();
+    return (episodios || []).filter(ep => tsEpisodio(ep) >= ahora).sort((a, b) => tsEpisodio(a) - tsEpisodio(b))[0] || null;
+  }
+  function diaProximoEpisodio(episodios) {
+    const ep = proximoEpisodioDe(episodios);
+    return ep ? diaLocalEpisodio(ep) : null;
+  }
+  // Día del próximo episodio de una serie que seguís: sale de los episodios guardados, igual que el Calendario.
+  function diaProximoDeFavorito(fav) {
+    const cache = leerCache(`eps_${fav.id}`);
+    if (cache && cache.data) return diaProximoEpisodio(cache.data);
+    return fav.proximoEstreno >= formatearFechaISO(new Date()) ? fav.proximoEstreno : null;
+  }
+
   function pintarColorSerie(el, id) {
     el.classList.add('con-color');
     el.style.setProperty('--c', colorSerie(id));
@@ -1746,60 +1817,71 @@
      pestaña), simplemente no encuentra ninguna <img> que actualizar y no
      rompe nada. */
   // La key de OMDb ya no vive acá: el Worker la guarda como secreto (/api/poster).
-  const cacheFallbackPoster = new Map(); // nombre normalizado -> URL de póster (o null si ya se buscó y no hay)
-  const fallbackEnVuelo = new Set(); // nombres con un pedido a OMDb ya en curso, para no duplicar
+  const cacheFallbackPoster = new Map(); // id y nombre de la serie -> URL de póster (o null si ya se buscó y no hay)
+  const fallbackEnVuelo = new Set(); // series con un pedido a OMDb ya en curso, para no duplicar
 
-  async function buscarPosterFallback(nombre) {
-    const clave = (nombre || '').trim().toLowerCase();
-    if (!clave) return null;
+  /* Atributos para una <img> sin póster. El nombre solo no alcanza: "Baywatch" es la serie de 1989, la
+     película de 2017 y la serie nueva. Por eso van también el id de TVMaze y el año de estreno. */
+  function atributosSinPoster(nombre, id, premiered) {
+    return `data-fallback-nombre="${esc(nombre)}" data-fallback-id="${id || ''}" data-fallback-anio="${(premiered || '').slice(0, 4)}" data-fallback-buscado="0"`;
+  }
+
+  async function buscarPosterFallback({ nombre, id, anio }) {
+    const clave = `${id || ''}|${(nombre || '').trim().toLowerCase()}`;
+    if (!(nombre || '').trim()) return null;
     if (cacheFallbackPoster.has(clave)) return cacheFallbackPoster.get(clave);
-    if (fallbackEnVuelo.has(clave)) return null; // ya hay un pedido en curso para este nombre; esta llamada no espera
+    if (fallbackEnVuelo.has(clave)) return null; // ya hay un pedido en curso para esta serie; esta llamada no espera
     fallbackEnVuelo.add(clave);
     try {
-      const data = await fetchJSON(
-        api(`/api/poster?t=${encodeURIComponent(nombre)}`),
-        `poster_${clave}`
-      );
-      // OMDb devuelve 200 OK aunque no encuentre nada: Response:"False" es el
-      // caso de "no existe" (no un error de red), y Poster:"N/A" es "existe
-      // pero no tiene póster cargado" — ambos casos se cachean como null para
-      // no volver a pedirlo cada vez que aparece esta serie.
+      let imdb = '';
+      // Serie que seguís y guardaste cuando TVMaze todavía no tenía póster: puede que ahora sí lo tenga.
+      const fav = id && favoritos.find(f => f.id === id);
+      if (fav) {
+        const show = await fetchJSON(`https://api.tvmaze.com/shows/${id}`, `show_${id}`, { prioritario: true });
+        const propio = show.image && (show.image.medium || show.image.original);
+        if (propio) {
+          const actual = favoritos.find(f => f.id === id); // pudo sacarse o llegar otra copia de la nube
+          if (actual) { actual.image = propio; guardarDatos(); }
+          cacheFallbackPoster.set(clave, propio);
+          return propio;
+        }
+        imdb = (show.externals && show.externals.imdb) || '';
+        anio = anio || (show.premiered || '').slice(0, 4);
+      }
+      const params = new URLSearchParams({ t: nombre });
+      if (imdb) params.set('imdb', imdb);
+      if (anio) params.set('y', anio);
+      const data = await fetchJSON(api(`/api/poster?${params}`), `poster_serie_${clave}_${imdb || anio || ''}`);
+      // Sin resultado (poster: null) también se guarda, para no volver a pedirlo cada vez que aparece la serie.
       const url = (data && typeof data.poster === 'string' && data.poster.startsWith('https://')) ? data.poster : null;
       cacheFallbackPoster.set(clave, url);
       return url;
     } catch {
-      // Sin conexión o falló OMDb: no cacheamos el null acá (a diferencia de
-      // arriba) para que se pueda reintentar la próxima vez que aparezca esta
-      // serie, en vez de quedar marcada como "sin póster" por una falla de red puntual.
+      // Falla de red puntual: no se guarda el null, así se reintenta la próxima vez que aparezca.
       return null;
     } finally {
       fallbackEnVuelo.delete(clave);
     }
   }
 
-  /* Recorre las <img data-fallback-nombre> pendientes dentro de contenedor y,
-     para cada nombre distinto, pide el póster una sola vez y actualiza el src
-     de todas las <img> de ese nombre que sigan en pantalla. Se llama al final
-     de cada función que arma tarjetas con placeholderPorNombre como opción. */
+  /* Recorre las <img data-fallback-nombre> pendientes dentro de contenedor y, para cada serie
+     distinta, pide el póster una sola vez y actualiza todas las <img> de esa serie que sigan en
+     pantalla. Se llama al final de cada función que arma tarjetas con placeholderPorNombre. */
   function dispararFallbackImagenes(contenedor) {
     if (!contenedor || !contenedor.querySelectorAll) return;
-    const pendientes = contenedor.querySelectorAll('img[data-fallback-nombre][data-fallback-buscado="0"]');
-    if (!pendientes.length) return;
-
-    const nombresUnicos = new Set();
-    pendientes.forEach(img => {
+    const series = new Map();
+    contenedor.querySelectorAll('img[data-fallback-nombre][data-fallback-buscado="0"]').forEach(img => {
       img.dataset.fallbackBuscado = '1'; // evita volver a encolar esta misma <img> si se llama de nuevo
-      nombresUnicos.add(img.dataset.fallbackNombre);
+      const { fallbackNombre: nombre, fallbackId = '', fallbackAnio: anio = '' } = img.dataset;
+      series.set(`${fallbackId}|${nombre}`, { nombre, id: Number(fallbackId) || null, anio });
     });
 
-    nombresUnicos.forEach(nombre => {
-      buscarPosterFallback(nombre).then(url => {
+    series.forEach((serie) => {
+      buscarPosterFallback(serie).then(url => {
         if (!url) return;
-        // Buscamos de nuevo en document (no en "contenedor", que puede ya no
-        // existir si se cambió de pantalla) por si esta serie aparece en más
-        // de un lugar visible ahora mismo.
-        document.querySelectorAll(`img[data-fallback-nombre="${CSS.escape(nombre)}"]`).forEach(img => {
-          img.src = url;
+        // Buscamos de nuevo en document (no en "contenedor", que puede ya no existir si se cambió de pantalla).
+        document.querySelectorAll(`img[data-fallback-nombre="${CSS.escape(serie.nombre)}"]`).forEach(img => {
+          if ((Number(img.dataset.fallbackId) || null) === serie.id) img.src = url;
         });
       });
     });
@@ -4138,7 +4220,7 @@
       item.setAttribute('aria-label', show.name);
       const tieneImagen = show.image && (show.image.medium || show.image.original);
       const imagen = tieneImagen || placeholderPorNombre(show.name);
-      const atrsFallback = tieneImagen ? '' : `data-fallback-nombre="${esc(show.name)}" data-fallback-buscado="0"`;
+      const atrsFallback = tieneImagen ? '' : atributosSinPoster(show.name, show.id, show.premiered);
       // Si es rail prioritario (primer rail visible), las primeras 6 cards usan eager; el resto lazy
       // Si no es prioritario, todas usan lazy (están debajo del fold)
       const loadingAttr = (esRailPrioritario && idx < 6) ? 'eager' : 'lazy';
@@ -5044,9 +5126,10 @@
     // emitidos), el texto es igual de genérico. show.proximoEstreno SÍ suele
     // tener la fecha (la calculan toggleFavorito/actualizarFavoritos aparte),
     // así que si no vino fechaEstrenoTexto por otro lado, la sacamos de ahí.
-    const fechaEstrenoFavoritos = (!fechaEstrenoTexto && esVistaFavoritos && (estado.clase === 'renewed' || estado.clase === '') && show.proximoEstreno)
-      ? formatearFechaEstrenoTexto({ airdate: show.proximoEstreno })
-      : '';
+    const diaProximo = (!fechaEstrenoTexto && esVistaFavoritos && (estado.clase === 'renewed' || estado.clase === ''))
+      ? diaProximoDeFavorito(show)
+      : null;
+    const fechaEstrenoFavoritos = diaProximo ? formatearFechaEstrenoTexto({ airdate: diaProximo }) : '';
     const fechaParaMostrar = fechaEstrenoTexto || fechaEstrenoFavoritos;
     // Antes la fecha iba en un <div> aparte debajo de "Próximo estreno", lo que
     // la mandaba a su propia línea de nuevo — se concatena en el mismo div de
@@ -5068,7 +5151,7 @@
 
     const tieneImagen = !!show.image;
     const imgSrc = tieneImagen ? show.image : placeholderPorNombre(show.name);
-    const atrsFallback = tieneImagen ? '' : `data-fallback-nombre="${esc(show.name)}" data-fallback-buscado="0"`;
+    const atrsFallback = tieneImagen ? '' : atributosSinPoster(show.name, show.id, show.premiered);
     const loadingAttr = loadingPrioritario ? 'eager' : 'lazy';
 
     card.innerHTML = `
@@ -5399,7 +5482,7 @@
       item.onclick = () => verDetalles(s.id);
       const tieneImagen = s.image && (s.image.medium || s.image.original);
       const imagen = tieneImagen || placeholderPorNombre(s.name);
-      const atrsFallback = tieneImagen ? '' : `data-fallback-nombre="${esc(s.name)}" data-fallback-buscado="0"`;
+      const atrsFallback = tieneImagen ? '' : atributosSinPoster(s.name, s.id, s.premiered);
       const ratingHTML = (s.rating && s.rating.average) ? `<div class="poster-rating-badge">${icono('estrella', true)} ${s.rating.average.toFixed(1)}</div>` : '';
       item.innerHTML = `<img src="${imagen}" alt="${esc(s.name)}" loading="lazy" class="loading-image" onload="this.classList.remove('loading-image')" onerror="manejarErrorImagen(this)" ${atrsFallback}>${ratingHTML}<div class="discover-name">${esc(s.name)}</div>`;
       rail.appendChild(item);
@@ -5451,6 +5534,7 @@
         favoritos[favIndex].episodeIds = episodios.map(e => e.id);
         favoritos[favIndex].totalEpisodesCount = episodios.length;
         favoritos[favIndex].rating = show.rating;
+        if (show.image) favoritos[favIndex].image = show.image.medium || show.image.original;
         guardarDatos();
       }
 
@@ -5596,7 +5680,7 @@
           <button class="fav-btn" id="detailFavBtn" onclick="toggleFavorito(event, ${JSON.stringify(serieParaFav).replace(/"/g, '&quot;')})" aria-label="${esFavActual ? t('quitarDeFavoritos') : t('agregarAFavoritos')}">
             ${icono('corazon', esFavActual)}
           </button>
-          <img class="detail-poster" src="${show.image ? (show.image.medium || show.image.original) : placeholderPorNombre(show.name)}" srcset="${show.image ? `${show.image.medium || show.image.original} 1x${show.image.original ? `, ${show.image.original} 2x` : ''}` : ''}" alt="${esc(show.name)}" loading="eager" fetchpriority="high" decoding="async" onerror="manejarErrorImagen(this)" ${show.image ? '' : `data-fallback-nombre="${esc(show.name)}" data-fallback-buscado="0"`}>
+          <img class="detail-poster" src="${show.image ? (show.image.medium || show.image.original) : placeholderPorNombre(show.name)}" srcset="${show.image ? `${show.image.medium || show.image.original} 1x${show.image.original ? `, ${show.image.original} 2x` : ''}` : ''}" alt="${esc(show.name)}" loading="eager" fetchpriority="high" decoding="async" onerror="manejarErrorImagen(this)" ${show.image ? '' : atributosSinPoster(show.name, show.id, show.premiered)}>
           ${ratingHTML}
           <h2>${esc(show.name)}</h2>
           <p class="detail-tags">${show.genres.join(', ')}</p>
@@ -5632,7 +5716,7 @@
                       <input type="checkbox" class="ep-checkbox" ${visto ? 'checked' : ''} ${estrenado ? '' : 'disabled'} onchange="toggleEpisodioVisto(${e.id})" title="${estrenado ? t('marcarLeido') : t('todaviaNoEstreno')}" aria-label="${(estrenado ? t('marcarLeido') : t('todaviaNoEstreno'))} — E${e.number} ${esc(e.name)}">
                       <span class="ep-title ${visto ? 'watched' : ''}" id="ep-title-${e.id}">E${e.number} - ${esc(e.name)}</span>
                     </div>
-                    <span class="ep-date">${e.airdate || t('sinFecha')}${estrenado ? '' : t('proximoLabel')} </span>
+                    <span class="ep-date">${fechaCortaEpisodio(e) || t('sinFecha')}${estrenado ? '' : t('proximoLabel')} </span>
                   </div>
                 `;
               }).join('')}
@@ -5657,10 +5741,15 @@
     }
   }
 
+  function fechaCortaEpisodio(ep) {
+    const ts = tsEpisodio(ep);
+    return Number.isFinite(ts)
+      ? new Date(ts).toLocaleDateString(t('localeFecha'), { day: 'numeric', month: 'short', year: 'numeric' }).replace(/ de /g, ' ')
+      : '';
+  }
+
   function episodioYaEstreno(ep) {
-    let timestamp = NaN;
-    if (ep.airstamp) timestamp = new Date(ep.airstamp).getTime();
-    if (!Number.isFinite(timestamp) && ep.airdate) timestamp = new Date(`${ep.airdate}T23:59:59`).getTime();
+    const timestamp = tsEpisodio(ep);
     return Number.isFinite(timestamp) && timestamp <= Date.now();
   }
 
@@ -5774,7 +5863,7 @@
 
         const futuro = futuros[0];
 
-        fav.proximoEstreno = futuro ? futuro.airdate : null;
+        fav.proximoEstreno = futuro ? diaLocalEpisodio(futuro) : null;
 
         if (!futuro) return null;
 
@@ -5885,7 +5974,7 @@
     card.className = 'sinver-card';
     pintarColorSerie(card, ep.serieId);
     card.id = `sinver-${ep.episodioId}`;
-    const atrsFallbackSinVer = ep.imagen ? '' : `data-fallback-nombre="${ep.serieNombre.replace(/"/g, '&quot;')}" data-fallback-buscado="0"`;
+    const atrsFallbackSinVer = ep.imagen ? '' : atributosSinPoster(ep.serieNombre, ep.serieId);
     card.innerHTML = `
       <img src="${ep.imagen || placeholderPorNombre(ep.serieNombre)}" loading="lazy" onclick="verDetalles(${ep.serieId})" onerror="manejarErrorImagen(this)" ${atrsFallbackSinVer}>
       <div class="sinver-info" role="button" tabindex="0" onclick="verDetalles(${ep.serieId})">
@@ -5907,7 +5996,7 @@
     const header = document.createElement('button');
     header.type = 'button';
     header.className = 'sinver-grupo-header';
-    const atrsFallbackGrupo = serie.imagen ? '' : `data-fallback-nombre="${serie.serieNombre.replace(/"/g, '&quot;')}" data-fallback-buscado="0"`;
+    const atrsFallbackGrupo = serie.imagen ? '' : atributosSinPoster(serie.serieNombre, serie.serieId);
     header.innerHTML = `
       <img src="${serie.imagen || placeholderPorNombre(serie.serieNombre)}" loading="lazy" onerror="manejarErrorImagen(this)" ${atrsFallbackGrupo}>
       <div class="sinver-info">
@@ -5964,7 +6053,8 @@
         valor = diffHoras;
         unidad = diffHoras === 1 ? t('hora') : t('horas');
       } else {
-        valor = Math.round(diffHoras / 24);
+        // Por día de calendario, no cada 24 h: así coincide con la fecha que se lee al lado.
+        valor = diasHasta(fechaEp);
         unidad = valor === 1 ? t('dia') : t('dias');
       }
 
@@ -5977,7 +6067,7 @@
 
       const item = document.createElement('div');
       item.className = 'timeline-item';
-      const atrsFallbackTimeline = ep.imagen ? '' : `data-fallback-nombre="${ep.serieNombre.replace(/"/g, '&quot;')}" data-fallback-buscado="0"`;
+      const atrsFallbackTimeline = ep.imagen ? '' : atributosSinPoster(ep.serieNombre, ep.serieId);
       item.innerHTML = `
         <div class="timeline-marker">
           <span class="time-value">${valor}</span>
@@ -6033,6 +6123,9 @@
           } catch { /* si no hay dato ni caché, queda "por confirmar" */ }
         }
 
+        // Si el primer episodio ya tiene hora, se usa su día local (el mismo que se ve arriba en el Calendario).
+        const primerEp = ((leerCache(`eps_${fav.id}`) || {}).data || []).find(e => e.season === temporada.number && e.number === 1);
+
         return {
           serieId: fav.id,
           serieNombre: fav.name,
@@ -6040,7 +6133,7 @@
           temporada: temporada.number,
           cantidad,
           esRegistrado,
-          estreno: temporada.premiereDate
+          estreno: (primerEp && diaLocalEpisodio(primerEp)) || temporada.premiereDate
         };
       } catch {
         return null;
@@ -6066,7 +6159,7 @@
       const capitulosTexto = temp.cantidad
         ? (temp.esRegistrado ? t('capitulosRegistrados')(temp.cantidad) : t('capitulosPrevistos')(temp.cantidad))
         : t('capitulosPorConfirmar');
-      const atrsFallbackTemp = temp.imagen ? '' : `data-fallback-nombre="${temp.serieNombre.replace(/"/g, '&quot;')}" data-fallback-buscado="0"`;
+      const atrsFallbackTemp = temp.imagen ? '' : atributosSinPoster(temp.serieNombre, temp.serieId);
 
       card.innerHTML = `
         <div class="season-upcoming-top" role="button" tabindex="0" onclick="verDetalles(${temp.serieId})">
@@ -6100,7 +6193,14 @@
   let calendarioYaPintado = false;
   let textoAvanceCalendario = '';
 
+  // Días de calendario (hora del celu) entre hoy y una fecha: 0 = hoy, 1 = mañana.
+  function diasHasta(fecha) {
+    const medianoche = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    return Math.round((medianoche(fecha) - medianoche(new Date())) / 86400000);
+  }
+
   function pintarCalendario(container, proximos, temporadas, sinVer, parcial = false) {
+    asignarColores();
     const yAntes = calendarioYaPintado ? (window.scrollY || 0) : 0;
     container.innerHTML = '';
 
@@ -6113,41 +6213,30 @@
       container.appendChild(avanceEl);
     }
 
-      // Separamos los episodios que ya salen hoy (misma fecha local) del resto,
-      // para destacarlos arriba de todo en su propia sección.
-      const hoyISO = formatearFechaISO(new Date());
-      const enEmisionHoy = proximos.filter(ep => formatearFechaISO(new Date(ep.airstamp)) === hoyISO);
-      const proximosSinHoy = proximos.filter(ep => formatearFechaISO(new Date(ep.airstamp)) !== hoyISO);
-
-      if (enEmisionHoy.length > 0) {
-        const tituloHoy = document.createElement('h3');
-        tituloHoy.className = 'marquee';
-        tituloHoy.style.margin = '4px 0 16px';
-        tituloHoy.style.fontSize = '19px';
-        tituloHoy.style.color = 'var(--gold)';
-        tituloHoy.style.letterSpacing = '0.5px';
-        tituloHoy.textContent = t('enEmisionHoy');
-        container.appendChild(tituloHoy);
-
-        const timelineHoyHolder = document.createElement('div');
-        container.appendChild(timelineHoyHolder);
-        renderizarTimeline(timelineHoyHolder, enEmisionHoy);
-      }
-
-      if (proximosSinHoy.length > 0) {
+      // Próximos episodios por cercanía. "Esta semana" son los próximos 7 días, igual que en Inicio.
+      const secciones = [
+        { titulo: t('seccionHoy'), eps: [] },
+        { titulo: t('seccionEstaSemana'), eps: [] },
+        { titulo: t('seccionMasAdelante'), eps: [] }
+      ];
+      proximos.forEach(ep => {
+        const dias = diasHasta(new Date(ep.airstamp));
+        secciones[dias <= 0 ? 0 : dias <= 7 ? 1 : 2].eps.push(ep);
+      });
+      secciones.filter(sec => sec.eps.length).forEach((sec, i) => {
         const titulo = document.createElement('h3');
         titulo.className = 'marquee';
-        titulo.style.margin = enEmisionHoy.length ? '24px 0 16px' : '4px 0 16px';
+        titulo.style.margin = i ? '22px 0 10px' : '4px 0 10px';
         titulo.style.fontSize = '19px';
         titulo.style.color = 'var(--gold)';
         titulo.style.letterSpacing = '0.5px';
-        titulo.textContent = t('upcoming');
+        titulo.textContent = sec.titulo;
         container.appendChild(titulo);
 
-        const timelineHolder = document.createElement('div');
-        container.appendChild(timelineHolder);
-        renderizarTimeline(timelineHolder, proximosSinHoy);
-      }
+        const holder = document.createElement('div');
+        container.appendChild(holder);
+        renderizarTimeline(holder, sec.eps);
+      });
 
       if (temporadas.length > 0) {
         const section = document.createElement('div');
@@ -6290,9 +6379,7 @@
         const eps = await fetchJSON(`https://api.tvmaze.com/shows/${serie.id}/episodes`, `eps_${serie.id}`, { prioritario: true });
         serie.episodeIds = eps.map(e => e.id);
         serie.totalEpisodesCount = eps.length;
-        const hoy = formatearFechaISO(new Date());
-        const futuros = eps.filter(e => e.airdate && e.airdate >= hoy);
-        serie.proximoEstreno = futuros.length > 0 ? futuros[0].airdate : null;
+        serie.proximoEstreno = diaProximoEpisodio(eps);
       } catch {
         mostrarToast(t('noSePudoCargarDetalle')(serie.name), 'error');
       }
@@ -6328,9 +6415,7 @@
           const eps = await fetchJSON(`https://api.tvmaze.com/shows/${fav.id}/episodes`, `eps_${fav.id}`, { forzar, prioritario: true });
           fav.episodeIds = eps.map(e => e.id);
           fav.totalEpisodesCount = eps.length;
-          const hoy = formatearFechaISO(new Date());
-          const futuros = eps.filter(e => e.airdate && e.airdate >= hoy);
-          fav.proximoEstreno = futuros.length > 0 ? futuros[0].airdate : null;
+          fav.proximoEstreno = diaProximoEpisodio(eps);
         } catch {
           // Si falla una serie puntual seguimos con las demás; no cortamos todo el refresh por una.
         }
@@ -6397,6 +6482,7 @@
   }
 
   function renderizarFavoritos() {
+    asignarColores();
     actualizarBadgeTabFavoritos();
     const sugeridasPrevias = document.getElementById('sugeridasFavs');
     const topSugeridas = sugeridasPrevias ? sugeridasPrevias.getBoundingClientRect().top : null;
@@ -6566,11 +6652,9 @@
       const eps = await fetchJSON(`https://api.tvmaze.com/shows/${show.id}/episodes`, `eps_${show.id}`, { prioritario: true });
       const fav = favoritos.find(f => f.id === show.id); // se busca de nuevo: pudo sacarse o llegar otra copia de la nube
       if (!fav) return;
-      const hoy = formatearFechaISO(new Date());
-      const proximo = eps.find(ep => ep.airdate && ep.airdate >= hoy);
       fav.episodeIds = eps.map(ep => ep.id);
       fav.totalEpisodesCount = eps.length;
-      fav.proximoEstreno = proximo ? proximo.airdate : null;
+      fav.proximoEstreno = diaProximoEpisodio(eps);
       guardarDatos();
       if (vistaActual === 'favoritos') renderizarFavoritos();
     } catch {
